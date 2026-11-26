@@ -27,3 +27,20 @@ Working-tree changes already uncommitted on main (deck, figures) are not part of
 | american_badger, american_black_bear (11), bobcat_excl, eastern_fox_squirrel, golden_mantled_ground_squirrel, north_american_porcupine, pronghorn, puma, red_fox_excl, red_squirrel, snowshoe_hare, striped_skunk, western_gray_squirrel, white-tailed_antelope_squirrel (all win5_ctr) | PENDING | 167 | 1907087–1907497 | – | ctr_fleet |
 
 Raw listing: scratchpad `squeue_20261125.txt` (191 rows).
+
+### Cleanup done 2026-11-25
+
+- Roland approved cancelling all 191 ctr_fleet jobs, including the deer early-window chains 2049557–2049568 ("They run on the pre-fix code and will be redone after the refit").
+- Ran `scancel` on the 191 IDs; afterwards `squeue -u rwkays` is empty.
+- There were no simulation jobs to keep: the camanch grid had already completed.
+- The cancelled ID list is saved on Hazel at `ctr_fleet/cancelled_20261125.txt`.
+- No output files were deleted.
+- Stopped the local failure watcher (brzcvk8d6), so the cancellations do not raise false failure alerts.
+
+## Addition 2 — new raster
+
+- The raster is at `/share/rwkays/rwkays/covariates_v3/covariates_5km_epsg5070.tif`; md5 c9762af5f0c28ab806c164139c8bbd5d matches the laptop copy.
+- Header read on the laptop (terra):
+  - 630 rows x 1180 cols x 14 layers, resolution 5000 m, EPSG:5070.
+  - Extent x -2925000 to 2975000, y 110000 to 3260000; origin (0, 0).
+  - in_l48: 317,680 cells = 1, 425,720 cells = 0.
