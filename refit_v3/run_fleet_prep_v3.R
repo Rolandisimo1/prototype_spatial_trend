@@ -104,6 +104,8 @@ PINS_CSV <- Sys.getenv("PINS_CSV", ""); PIN_KIND <- Sys.getenv("PIN_KIND", "pres
 review_reasons <- character(0)
 YEAR_START <- Sys.getenv("YEAR_START", ""); YEAR_END <- Sys.getenv("YEAR_END", ""); WINDOW_TAG <- Sys.getenv("WINDOW_TAG", "")
 WINDOWED <- nzchar(YEAR_START) || nzchar(YEAR_END) || nzchar(WINDOW_TAG)
+COVSET <- Sys.getenv("COVSET", "v3")   # REFIT v3: "v3" = static covariates from covariates_5km_epsg5070.tif; "legacy" = old set minus soil (Step 0 only)
+stopifnot(COVSET %in% c("v3", "legacy"))
 if (WINDOWED) {
   if (!(nzchar(YEAR_START) && nzchar(YEAR_END) && nzchar(WINDOW_TAG))) stop("set all of YEAR_START, YEAR_END, WINDOW_TAG or none")
   YEAR_START <- as.integer(YEAR_START); YEAR_END <- as.integer(YEAR_END)
@@ -167,6 +169,7 @@ data_prep_v2b <- function(species) {
   real_data <- prep_spoccupancy_data(species)
   if (WINDOWED) real_data <- subset_real_data_years(real_data, years_in)
 
+  if (COVSET == "legacy") {
   row <- as.data.frame(t(rep(1, length(c(annual_covars, static_covars, temp_covars)))))
   colnames(row) <- c(annual_covars, static_covars, temp_covars)
   row$temp_type <- 6
@@ -226,6 +229,14 @@ data_prep_v2b <- function(species) {
   occ_cov_names_df$temp_cat[grepl("MCMT", occ_cov_names_df$name)] <- "MCMT"
   occ_cov_names_df$plot_cat <- ifelse(occ_cov_names_df$cat == "Main", "Main",
                                       paste0(occ_cov_names_df$temp_cat, " interaction"))
+  } else {
+    # STEPS 2-3: the occupancy design is built further down, after the iNat sub-cells are known
+    # (clamping needs both streams). Only the names are fixed here.
+    occ_cov_names_df <- data.frame(name = V3_OCC, param = paste0("occ_beta[", seq_along(V3_OCC), "]"),
+                                   cat = ifelse(V3_OCC %in% V3_DERIVED, "derived", "Main"), temp_cat = "None",
+                                   plot_cat = "Main")
+    cat("\n--- occ_covars: v3 static set (", length(V3_OCC), "):", paste(V3_OCC, collapse = ", "), "---\n")
+  }
 
   # ---- iNat: FIX 2b path -- data-driven PRESENCE MASK, not the IUCN polygon ----
   # Reads the grid written by run_data_prep_v2.R (job 526880, 2026-08-10
@@ -295,6 +306,7 @@ data_prep_v2b <- function(species) {
         sum(inat_df[[species]], na.rm = TRUE), "\n")
   }
 
+  if (COVSET == "legacy") {
   inat_xdat_list <- make_inat_xdat(inat_df, real_data, species)
   if (WINDOWED) {
     # make_inat_xdat hardcodes years <- 2008:2025 and always returns 18 layers.
@@ -316,6 +328,34 @@ data_prep_v2b <- function(species) {
                       dimnames = list(rownames(mm), colnames(mm), years_in))
   for (i in 1:dim(inat_xdat_list$xdat_inat_df)[3]) {
     xdat_array[,,i] <- model.matrix(occ_formula, as.data.frame(inat_xdat_list$xdat_inat_df[,,i]))[, -1]
+  }
+  cam_MWMT <- real_data$occ.covs$MWMT; cam_MCMT <- real_data$occ.covs$MCMT
+  inat_MWMT <- xdat_array[, "MWMT", ]; inat_MCMT <- xdat_array[, "MCMT", ]
+  inat_start <- inat_xdat_list$inat_cell50_start; inat_end <- inat_xdat_list$inat_cell50_end
+  xdat_inat_out <- xdat_array[, colnames(occ_cov_mtx), ]
+  } else {
+    # ---- STEPS 2-3: static v3 covariates, identical in every year, both streams from one raster ----
+    v3r  <- v3_read_raster()
+    camr <- v3_camera_raw(real_data$occ.covs, v3r)
+    sub  <- v3_inat_subcells(inat_df, v3r)
+    des  <- v3_design(camr$raw, sub$raw)
+    cat("v3: camera deployments", nrow(camr$raw), " distinct camera 5 km cells", length(unique(camr$cell)),
+        "; iNat sub-cells", nrow(sub$raw), " cell50", length(sub$cell50_model), "\n")
+    cat("v3 clamp (iNat values outside the camera 1-99% range, set to the bound):\n"); print(des$clamp, digits = 4)
+    occ_cov_mtx <- as.matrix(des$cam[, V3_OCC]); colnames(occ_cov_mtx) <- V3_OCC
+    xi <- as.matrix(des$inat[, V3_OCC]); colnames(xi) <- V3_OCC
+    xdat_inat_out <- array(rep(xi, length(years_in)), dim = c(nrow(xi), ncol(xi), length(years_in)),
+                           dimnames = list(NULL, V3_OCC, years_in))
+    cam_MWMT <- des$cam$MWMT; cam_MCMT <- des$cam$MCMT
+    inat_MWMT <- matrix(des$inat$MWMT, nrow(xi), length(years_in), dimnames = list(NULL, years_in))
+    inat_MCMT <- matrix(des$inat$MCMT, nrow(xi), length(years_in), dimnames = list(NULL, years_in))
+    inat_start <- sub$start; inat_end <- sub$end
+    # STEP 5 inputs: pop50 = mean of clamped, standardised log_pop over the cell50's sub-cells, centred at the
+    # camera-site mean (the log_pop_sq constant) before squaring
+    pop50 <- vapply(seq_along(sub$cell50_model), function(g) mean(des$inat$log_pop[sub$start[g]:sub$end[g]]), numeric(1)) - des$pop_center
+    v3_extra <- list(pop50 = pop50, pop50_sq = pop50^2, clamp = des$clamp, pop_center = des$pop_center,
+                     cam_raw = camr$raw, cam_cell = camr$cell, inat_raw = sub$raw, inat_cell = sub$cell,
+                     inat_cell50 = sub$cell50, cell50_model = sub$cell50_model)
   }
 
   inat_y <- make_inat_cell_year_matrix(inat_df, species)
@@ -377,8 +417,8 @@ data_prep_v2b <- function(species) {
     yday = real_data$det.covs$yday_scaled,
     canopy_height = real_data$det.covs$canopy_height_scaled,
     log_roaddist = real_data$det.covs$log_roaddist_scaled,
-    MWMT = real_data$occ.covs$MWMT,
-    MCMT = real_data$occ.covs$MCMT,
+    MWMT = cam_MWMT,
+    MCMT = cam_MCMT,
     interaction_group = as.numeric(as.factor(occ_cov_names_df$plot_cat)),
     adj = real_data$continent_adj_info$adj,
     num = real_data$continent_adj_info$num,
@@ -388,11 +428,11 @@ data_prep_v2b <- function(species) {
     cell = real_data$occ.covs$spatcell,
     ncell50 = nrow(cells),
     inat_cell100 = cells$cell100,
-    xdat_inat = xdat_array[, colnames(occ_cov_mtx), ],
-    inat_cell50_start = inat_xdat_list$inat_cell50_start,
-    inat_cell50_end = inat_xdat_list$inat_cell50_end,
-    MCMT_inat = xdat_array[, "MCMT", ],
-    MWMT_inat = xdat_array[, "MWMT", ],
+    xdat_inat = xdat_inat_out,
+    inat_cell50_start = inat_start,
+    inat_cell50_end = inat_end,
+    MCMT_inat = inat_MCMT,
+    MWMT_inat = inat_MWMT,
     n_cells_year = n_cells_year,
     inat_cells_by_year = inat_cells_by_year
   )   # STEP 0: hasSVC removed, has_SVC is the only flag
@@ -425,13 +465,27 @@ data_prep_v2b <- function(species) {
 
   # list(window = NULL) would add an element, so the window record is attached only when windowed
   # STEP 0: register every centring/scaling constant, then assert before writing.
-  sf <- real_data$scaling_factors
   scales <- list(year = list(cam = c(yr_center, yr_scale), inat = c(yr_center, yr_scale), derived = FALSE))
-  for (nm in c(colnames(occ_cov_mtx), "MWMT", "MCMT")) {   # MWMT/MCMT: shared SVC fields
-    r <- sf[sf$covar == nm, ]; a <- inat_xdat_list$applied_scaling[[nm]]
-    scales[[nm]] <- list(cam = if (nrow(r) == 1) c(r$mean, r$sd) else NULL,
-                         inat = if (!is.null(a)) unname(a) else NULL, derived = FALSE)
+  if (COVSET == "legacy") {
+    sf <- real_data$scaling_factors
+    for (nm in c(colnames(occ_cov_mtx), "MWMT", "MCMT")) {   # MWMT/MCMT: shared SVC fields
+      r <- sf[sf$covar == nm, ]; a <- inat_xdat_list$applied_scaling[[nm]]
+      scales[[nm]] <- list(cam = if (nrow(r) == 1) c(r$mean, r$sd) else NULL,
+                           inat = if (!is.null(a)) unname(a) else NULL, derived = FALSE)
+    }
+  } else {
+    scales <- c(scales, des$scales)
+    input_data$v3 <- v3_extra
+    # STEP 5/6 defaults; the pilot run-dir builder sets the version (a/b/c) and re-asserts
+    input_data$constants_list$pop50 <- v3_extra$pop50
+    input_data$constants_list$pop50_sq <- v3_extra$pop50_sq
+    input_data$constants_list$use_inat_pop_bias <- FALSE
+    input_data$constants_list$inat_on <- 1
+    input_data$constants_list$occ_beta_sd <- ifelse(colnames(occ_cov_mtx) %in% V3_TIGHT, 1, 5)
+    stopifnot("cell50 order of the v3 sub-cells differs from inat_y rows" =
+                identical(as.numeric(v3_extra$cell50_model), as.numeric(rownames(inat_y))))
   }
+  input_data$covset <- COVSET
   input_data$scales <- scales
   assert_shared_scales(input_data)
 

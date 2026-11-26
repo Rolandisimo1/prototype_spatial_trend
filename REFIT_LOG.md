@@ -127,3 +127,50 @@ What `assert_shared_scales()` checks:
 - `year_occ` and `year_vals` map back to whole calendar years with the registered constants.
 
 The fleet's current units mismatch, for the record: in a 5-year window, deployment-row SD is about 1.41 years against calendar-year SD 1.58, so one calendar year was 0.707 camera units against 0.632 iNat units.
+
+## Step 1 — grid check: PASS (job 2110240, 2026-11-26)
+
+| Raster | CRS | Res (m) | x range | y range | cols x rows |
+|---|---|---|---|---|---|
+| covar_raster_brick.tif | EPSG:5070 | 5000 | -2925000 to 2950000 | 150000 to 3260000 | 1175 x 622 (25 layers) |
+| covariates_5km_epsg5070.tif (v3) | EPSG:5070 | 5000 | -2925000 to 2975000 | 110000 to 3260000 | 1180 x 630 (14 layers) |
+| grid50.tif | EPSG:5070 | 50000 | -2925000 to 2975000 | 110000 to 3260000 | 118 x 63 |
+| grid100.tif | EPSG:5070 | 100000 | -2925000 to 2975000 | 60000 to 3260000 | 59 x 32 |
+
+- **Brick vs v3:** same CRS, both at 5 km, on the same 5000 m lattice.
+  - The brick's top-left corner equals the v3 corner. The brick is 5 columns and 8 rows smaller.
+  - All 323,486 non-NA brick cells fall inside the v3 extent, and their cell centres coincide with v3 cell centres (maximum offset 0 m).
+- **grid50:** identical in geometry to aggregate(brick, 10).
+  - Its cell IDs are reproduced exactly by the `prep_inat_data_grid` recipe: 3,364 non-NA cells.
+- **grid100:** identical in geometry to aggregate(brick, 20).
+- **Flag for Step 2:** 5,859 non-NA brick cells (1.8%) fall on in_l48 = 0, at borders and coasts. The iNat sub-cell geometry is the set of brick land cells, so the in_l48 stop rule can trigger. Counts per species are reported by the bundle builds.
+
+## Steps 2–4 — v3 covariate builder and pilot bundles
+
+**Code:** `integration_helper_v3.R` (`v3_*` functions) and `run_fleet_prep_v3.R` (`COVSET=v3`, the default; `COVSET=legacy` is the Step 0 path).
+- **Camera:** each deployment takes the v3 values of the 5 km cell containing its longitude/latitude. The build stops if any deployment lies on in_l48 = 0.
+- **iNat sub-cells:**
+  - The sub-cells are the brick land cells (elevation non-NA) in the species' active cell50s, assigned to cell50 by mode resample, as in make_inat_xdat.
+  - The annual-NDVI requirement is dropped, because NDVI is no longer a covariate.
+  - Values are looked up in the v3 raster at the coinciding cell.
+  - The build stops if any sub-cell lies on in_l48 = 0, or if any active cell50 is left without a sub-cell.
+- **Step 3, in order:**
+  1. Transform.
+  2. Clamp the iNat values to the camera 1–99% range, per covariate. This covers MWMT, MCMT and forest_total too.
+  3. Standardise with one camera-site mean and SD, applied to both streams. The camera sites are the deployment rows inside the window.
+  4. Build the derived columns from the z-scores: `log_pop_sq = (z - mean_cam z)^2`, `water_x_cwd`, `forest_x_mwmt`.
+  5. Register everything in `$scales`, then run `assert_shared_scales()`.
+- **Covariate structure:**
+  - Covariates are static: every iNat year layer is identical.
+  - MWMT and MCMT stay in their SVC fields; the 13 occ_covars follow the spec order.
+- **Step 5 inputs:** `pop50` and `pop50_sq` are stored in the constants, with `use_inat_pop_bias = FALSE` as the default. `occ_beta_sd` is 1 for log_pop_sq, water_x_cwd and forest_x_mwmt, and 5 otherwise.
+- **Tests:**
+  - `test_assert_shared_scales.R`: the assertion passes a correct bundle.
+  - It catches each failure case: a different iNat SD; year_occ z-scored over deployment rows (the old bug); an unregistered MWMT; reordered columns.
+
+**Bundle jobs** (`refit_v3/v3_bundle_sbatch.sh`, 24G/6h on long), one per pilot species: 2110272 white-tailed deer, 2110273 coyote, 2110274 moose, 2110275 eastern chipmunk.
+- **Inputs:** the same union iNat grid, union camera cache and union pins as the fitted win5 bundles, with window 2021–2025.
+- **Outputs:**
+  - `/share/rwkays/rwkays/refit_v3/bundles/<sp>_v2u_v3_win5/`;
+  - cell maps in `refit_v3/cellmaps/`;
+  - `refit_v3/diagnostics/collinearity_<sp>.csv` (Step 4).
