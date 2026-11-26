@@ -43,6 +43,11 @@
 
 args <- commandArgs(trailingOnly = TRUE)
 BASE <- Sys.getenv("SIM_BASE", ".")
+# REFIT v3 Part A (2026-11-26): v3 covariate inputs by default; the pre-v3 runs used
+# SIM_INPUTS=prepped_sim_inputs_with_array.RDS with SIM_YEAR_SCALE=legacy.
+SIM_INPUTS <- Sys.getenv("SIM_INPUTS", "prepped_sim_inputs_v3.RDS")
+V3_INPUTS  <- SIM_INPUTS != "prepped_sim_inputs_with_array.RDS"
+if (V3_INPUTS) source(Sys.getenv("V3_FUNS", "/home/rwkays/isdm/v2_prep/v3_covariate_functions.R"))
 DESIGN_SEED <- 20261017L
 RUN_SEED    <- 20261100L
 N_REP       <- as.integer(Sys.getenv("N_REP", "30"))
@@ -119,13 +124,15 @@ cat(sprintf("[%s row %d/%d] range=%d window=%.0f%% n_site=%d inat_records=%g eff
 if (file.exists(outfile)) { cat("already done, exiting\n"); quit(save = "no", status = 0) }
 
 run_tier1_replicate <- function(cfg) {
-  inputs <- readRDS(file.path(BASE, "prepped_sim_inputs_with_array.RDS"))
+  inputs <- readRDS(file.path(BASE, SIM_INPUTS))
   cl <- inputs$constants_list
   seed_cell <- choose_range_seed(cl, min(RANGE_LEVELS), max(RANGE_LEVELS))
 
   des <- build_tier1_constants(inputs, cfg$range_cells, cfg$window_frac, cfg$n_site,
-                               seed_cell, design_seed = DESIGN_SEED)
+                               seed_cell, design_seed = DESIGN_SEED,
+                               shared_year_scale = Sys.getenv("SIM_YEAR_SCALE", "shared") == "shared")
   constants <- des$constants
+  if (V3_INPUTS) sim_assert_shared_scales(constants, des, inputs)   # REFIT v3 Part A
 
   truth0 <- true_param_list(inputs$real_post_means, rep(0, cl$ncell100))
   truth0$year_effect <- NULL; truth0$tau_year <- NULL   # not nodes of this model

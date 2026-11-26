@@ -17,8 +17,9 @@ PE="$PROJ/HPC/conda_envs/plotting_env"
 export PATH="$PE/bin:$PATH" PROJ_DATA="$PE/share/proj" PROJ_LIB="$PE/share/proj"
 W=/home/rwkays/isdm/fleet_v2u; export NAME_CROSSWALK=$W/species_name_crosswalk.csv
 R3=/share/rwkays/rwkays/refit_v3; OUT=$R3/bundles/${SP}_v2u_v3_win5
+if [ "${V3_DIAG_ONLY:-0}" = 1 ]; then OUT=$R3/diag_runs/${SP}_$SLURM_JOB_ID; fi   # diagnosis: throwaway dir, never a bundle dir
 [ -e "$OUT" ] && { echo "FAIL: $OUT exists -- refusing to reuse an output directory"; exit 1; }
-CM=$R3/cellmaps/${SP}_v2u_v3_win5; [ -e "$CM" ] && { echo "FAIL: $CM exists"; exit 1; }
+CM=$R3/cellmaps/${SP}_v2u_v3_win5; [ "${V3_DIAG_ONLY:-0}" = 1 ] && CM=$R3/diag_runs/cellmaps_${SP}_$SLURM_JOB_ID; [ -e "$CM" ] && { echo "FAIL: $CM exists"; exit 1; }
 mkdir -p $CM $R3/diagnostics   # OUT itself is created by the prep (it refuses a non-empty OUT_DIR)
 echo "host $(hostname) start $(date) species $SP out $OUT"
 cd "$PROJ" || exit 2

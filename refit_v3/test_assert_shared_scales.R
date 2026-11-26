@@ -1,5 +1,5 @@
 # Unit test of assert_shared_scales() (no nimble needed): pass case + 4 failure cases.
-ex <- parse("integration_helper_v3.R")
+ex <- parse("v3_covariate_functions.R")
 for (e in ex) if (is.call(e) && identical(as.character(e[[2]]), "assert_shared_scales")) eval(e)
 yrs <- 2021:2025; m <- mean(yrs); s <- sd(yrs)
 cam_year <- sample(yrs, 50, TRUE)

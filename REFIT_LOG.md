@@ -174,3 +174,53 @@ The fleet's current units mismatch, for the record: in a 5-year window, deployme
   - `/share/rwkays/rwkays/refit_v3/bundles/<sp>_v2u_v3_win5/`;
   - cell maps in `refit_v3/cellmaps/`;
   - `refit_v3/diagnostics/collinearity_<sp>.csv` (Step 4).
+
+## Bundle builds 2110272–2110275: all STOPPED on the in_l48 rule; diagnosis runs 2110437–2110440
+
+On the first pass, every build stopped at the first in_l48 check it met. The diagnose-only runs (`V3_DIAG_ONLY=1`, throwaway dirs under `refit_v3/diag_runs/`) report both streams:
+
+| Species (win5 2021–2025) | Camera deployments on in_l48 = 0 | iNat sub-cells on in_l48 = 0 |
+|---|---|---|
+| white-tailed deer | 15 of 12,152, in 3 cells (e.g. Inwood Hill, Manhattan −73.926/40.876) | 7,878 of 274,882 (2.9%), in 319 cell50s |
+| coyote | 22 of 14,200, in 5 cells (Manhattan; Elkhorn Slough, CA −121.758/36.708) | 8,167 of 318,361 (2.6%), in 345 cell50s |
+| moose | 0 | 3,792 of 51,806 (7.3%), in 89 cell50s |
+| eastern chipmunk | 13, in 1 cell (Manhattan), from the first pass | diagnosis run pending |
+
+**Roland 2026-11-26:**
+- iNat sub-cells that are land in Ben's brick are KEPT even when in_l48 = 0. Report the sub-cells and records per species.
+- Land cells in Canada and Mexico carry real values in every band except pa_strict (US-only, so 0 there); only ocean pixels hold 0.
+- Cameras on in_l48 = 0 still stop the build.
+- Implemented:
+  - `v3_inat_subcells()` keeps these sub-cells and writes `bundle$v3$in_l48_report`: sub-cells; cell50s touched; records in the touched cell50s, raw and weighted by sub-cell share; sub-cells with all-zero bands, i.e. ocean pixels.
+  - The camera stop is unchanged.
+- Consequence: the deer, coyote and chipmunk builds will still stop on their 13–22 coastal camera deployments. A decision is requested from Roland.
+
+## Abundance map (Roland 2026-11-26) — `refit_v3/pipeline_helper_v3.R` → `~/isdm/v2_prep/`
+
+This is a fork; `pipeline_helper.R` is not edited.
+- **New `predict_abundance_v3()`:** relative abundance per 5 km cell, `exp(eta + year_beta * year)`.
+  - eta = CAR intercept + v3 static covariates + the MWMT and MCMT SVC fields.
+  - year_beta is the camera-anchored trend; no theta0/theta1 and no year_var.
+  - Year is on the bundle's shared scale.
+  - Layers: abundance per requested year, absolute change, and percent change. Each comes as LB, median and UB.
+  - This is the function for all trend and change maps.
+- **`predict_no_futures()`, the iNat intensity map:** kept, but its layers are relabelled `expected_inat_records_<year>_*` and its file `*_expected_inat_records_yearly.tif`.
+- **New `predict_expected_inat_records_v3()`:** the intensity map for v3 bundles, under the same label.
+
+## Simulations, Part A implementation (Roland 2026-11-26: keep bobcat sites, cells, effort, spatial field and intercepts; v3 effects from the camera GLM)
+
+- **Year scale:**
+  - `sim_helpers_tier1.R::build_tier1_constants(shared_year_scale = TRUE)` sets `year_occ` and `year_vals` with the iNat calendar years' centre and SD (2008–2025, SD 5.34), so s_occ = s_vals.
+  - `01l::cut_inat_window` re-centres both streams on the window's years.
+  - `SIM_YEAR_SCALE=legacy` reproduces the pre-fix runs.
+- **Covariates:** `00v3_prep_sim_inputs.R` writes `prepped_sim_inputs_v3.RDS` next to the old inputs, which are left as they were.
+  - It rebuilds the old bundle's iNat sub-cell rows exactly. It checks block sizes per cell50 and the scaled MWMT row by row against the bundle.
+  - It attaches v3 values and applies the Step 3 rules via the shared `v3_design()`.
+  - True occ_beta comes from `bobcat_v3_camera_glm_coefficients.csv`, multiplied by (camera-site SD / pooled SD).
+  - The log_pop_sq, water_x_cwd and forest_x_mwmt effects are approximate: they are scaled by the product of their parents' SD ratios, ignoring the cross terms from the different centring.
+  - The GLM's MWMT and MCMT main effects are not used, because climate stays in the kept SVC fields.
+  - The converted table is written to `prepped_sim_inputs_v3_occ_beta_conversion.csv` and will be logged here.
+- **Runners:** `01k` and `01l` default to `SIM_INPUTS=prepped_sim_inputs_v3.RDS` and call `sim_assert_shared_scales()`, which wraps `assert_shared_scales()`, on every replicate's constants.
+  - `assert_shared_scales()` and the `v3_*` functions moved to the nimble-free `v3_covariate_functions.R`.
+  - The frozen `model_code_national_scalar.R` still reads `hasSVC`, so the simulated constants keep both flags; that file is not edited.
+- **Job:** sim-input build 2110482 (48G/4h).

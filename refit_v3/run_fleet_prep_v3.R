@@ -337,7 +337,8 @@ data_prep_v2b <- function(species) {
     # ---- STEPS 2-3: static v3 covariates, identical in every year, both streams from one raster ----
     v3r  <- v3_read_raster()
     camr <- v3_camera_raw(real_data$occ.covs, v3r)
-    sub  <- v3_inat_subcells(inat_df, v3r)
+    sub  <- v3_inat_subcells(inat_df, v3r, species)
+    if (Sys.getenv("V3_DIAG_ONLY") == "1") { cat("V3 DIAG SUMMARY", species, ":", paste(V3_DIAG_LOG, collapse = " | "), "\n"); quit(status = 0) }
     des  <- v3_design(camr$raw, sub$raw)
     cat("v3: camera deployments", nrow(camr$raw), " distinct camera 5 km cells", length(unique(camr$cell)),
         "; iNat sub-cells", nrow(sub$raw), " cell50", length(sub$cell50_model), "\n")
@@ -355,7 +356,8 @@ data_prep_v2b <- function(species) {
     pop50 <- vapply(seq_along(sub$cell50_model), function(g) mean(des$inat$log_pop[sub$start[g]:sub$end[g]]), numeric(1)) - des$pop_center
     v3_extra <- list(pop50 = pop50, pop50_sq = pop50^2, clamp = des$clamp, pop_center = des$pop_center,
                      cam_raw = camr$raw, cam_cell = camr$cell, inat_raw = sub$raw, inat_cell = sub$cell,
-                     inat_cell50 = sub$cell50, cell50_model = sub$cell50_model)
+                     inat_cell50 = sub$cell50, cell50_model = sub$cell50_model,
+                     in_l48_report = sub$in_l48_report, inat_in_l48 = sub$in_l48)
   }
 
   inat_y <- make_inat_cell_year_matrix(inat_df, species)

@@ -51,11 +51,20 @@
 
 args <- commandArgs(trailingOnly = TRUE)
 BASE <- Sys.getenv("SIM_BASE", ".")
+# REFIT v3 Part A (2026-11-26): v3 covariate inputs by default; the pre-v3 runs used
+# SIM_INPUTS=prepped_sim_inputs_with_array.RDS with SIM_YEAR_SCALE=legacy.
+SIM_INPUTS <- Sys.getenv("SIM_INPUTS", "prepped_sim_inputs_v3.RDS")
+V3_INPUTS  <- SIM_INPUTS != "prepped_sim_inputs_with_array.RDS"
+if (V3_INPUTS) source(Sys.getenv("V3_FUNS", "/home/rwkays/isdm/v2_prep/v3_covariate_functions.R"))
 DESIGN_SEED <- 20261017L          # same as Tier 1: identical site / cell50 draws per design cell
 RUN_SEED    <- 20261123L
 N_REP       <- as.integer(Sys.getenv("N_REP", "20"))
 N_BURNIN    <- as.integer(Sys.getenv("N_BURNIN", "2000"))
 N_ITER      <- as.integer(Sys.getenv("N_ITER", "8000"))
+# REFIT v3 Step 0 (2026-11-26): "shared" (default) = one calendar-year centre/SD for both streams;
+# "legacy" reproduces the 2026-11-24 grid (year_occ z-scored over camera site-years).
+SHARED_YEAR_SCALE <- Sys.getenv("SIM_YEAR_SCALE", "shared") == "shared"
+stopifnot(Sys.getenv("SIM_YEAR_SCALE", "shared") %in% c("shared", "legacy"))
 SMOKE       <- Sys.getenv("CAMANCH_SMOKE", "0") == "1"
 
 SCENARIOS   <- c("NULL", "REAL", "SPURIOUS", "REAL_SPURIOUS")
@@ -127,7 +136,16 @@ cut_inat_window <- function(des, keep_years) {
   tk <- match(keep_years, INAT_YEARS); stopifnot(!anyNA(tk))
   k <- des$constants; n50 <- k$ncell50; stopifnot(k$nyear == length(INAT_YEARS))
   k$nyear <- length(tk)
-  k$year_vals <- as.numeric(scale(keep_years))
+  if (isTRUE(des$shared_year_scale)) {
+    # REFIT v3 Step 0: one centre and SD (the window's calendar years) for BOTH streams
+    yr_m <- mean(keep_years); yr_s <- stats::sd(keep_years)
+    k$year_vals <- (keep_years - yr_m) / yr_s
+    k$year_occ  <- (des$site_cal_year - yr_m) / yr_s
+    des$s_occ <- 1 / yr_s; des$diag$d_s_occ <- des$s_occ
+    des$year_scale <- c(center = yr_m, scale = yr_s)
+  } else {
+    k$year_vals <- as.numeric(scale(keep_years))   # pre-fix (the 720-fit grid of 2026-11-24)
+  }
   k$xdat_inat <- k$xdat_inat[, , tk, drop = FALSE]
   k$MWMT_inat <- k$MWMT_inat[, tk, drop = FALSE]
   k$MCMT_inat <- k$MCMT_inat[, tk, drop = FALSE]
@@ -154,14 +172,14 @@ score_param <- function(x, truth) {
 }
 
 run_camanch_replicate <- function(cfg) {
-  inputs <- readRDS(file.path(BASE, "prepped_sim_inputs_with_array.RDS"))
+  inputs <- readRDS(file.path(BASE, SIM_INPUTS))
   cl <- inputs$constants_list
   er <- as.integer(inputs$ecoregion_of_cell100); nregion <- as.integer(inputs$nregion)
   stopifnot(length(er) == cl$ncell100, !anyNA(er), all(er %in% seq_len(nregion)))
   seed_cell <- choose_range_seed(cl, 25L, 900L)            # the Tier 1 seed, so the range is Tier 1's
 
   des <- build_tier1_constants(inputs, RANGE_CELLS, WINDOW_FRAC, cfg$n_site, seed_cell,
-                               design_seed = DESIGN_SEED)
+                               design_seed = DESIGN_SEED, shared_year_scale = SHARED_YEAR_SCALE)
   # Spec: distinct real camera sites, never resampled with replacement.
   if (des$diag$d_nsite_unique != cfg$n_site)
     stop(sprintf("site pool %d < %d: would resample with replacement", des$diag$d_site_pool, cfg$n_site))
@@ -173,6 +191,7 @@ run_camanch_replicate <- function(cfg) {
   constants$nregion <- nregion
   constants$region_of_site <- er[constants$cell]
   constants$inat_on <- 1L
+  if (V3_INPUTS) sim_assert_shared_scales(constants, des, inputs)   # REFIT v3 Part A
 
   # Scored regions: real ecoregions with data in the range. "WATER" is a mapping
   # artefact of the Level I layer (26 cells), not a region: truth 0, never scored.
