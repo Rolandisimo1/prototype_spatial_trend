@@ -377,4 +377,5 @@ calcIntensity_noSVC_ctr <- nimbleFunction(run = function(
 # STEP 0: assert_shared_scales() lives in v3_covariate_functions.R (sourced below) so simulations can call it.
 
 # STEPS 2-3: the v3 covariate functions live in a nimble-free file so the simulation input builder can use them too.
-source("/home/rwkays/isdm/v2_prep/v3_covariate_functions.R")
+# a run dir carries its own copy (build_v3_pilot_dirs.R), so later edits in v2_prep cannot reach a running fit
+source(if (file.exists("v3_covariate_functions.R")) "v3_covariate_functions.R" else "/home/rwkays/isdm/v2_prep/v3_covariate_functions.R")

@@ -120,6 +120,9 @@ rp <- inputs$real_post_means; rp$occ_beta <- setNames(conv$true_occ_beta, V3_OCC
 
 out <- inputs
 out$constants_list <- cl3
+# Part B: the 50 km cell of each camera deployment (realized 'camera cells' for the laptop calibration)
+cpts <- project(vect(as.data.frame(occ[, c("longitude", "latitude")]), geom = c("longitude", "latitude"), crs = "EPSG:4326"), crs(grid50))
+out$cam_cell50 <- terra::extract(grid50, cpts)[, 2]
 if (!is.null(out$base_inits$occ_beta)) out$base_inits$occ_beta <- rep(0, length(V3_OCC))   # inits sized to the v3 design
 out$real_post_means <- rp
 out$v3 <- list(conversion = conv, glm_unused = unused, clamp = des$clamp, pop_center = des$pop_center,

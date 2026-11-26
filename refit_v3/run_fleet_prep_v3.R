@@ -357,7 +357,8 @@ data_prep_v2b <- function(species) {
     v3_extra <- list(pop50 = pop50, pop50_sq = pop50^2, clamp = des$clamp, pop_center = des$pop_center,
                      cam_raw = camr$raw, cam_cell = camr$cell, inat_raw = sub$raw, inat_cell = sub$cell,
                      inat_cell50 = sub$cell50, cell50_model = sub$cell50_model,
-                     in_l48_report = sub$in_l48_report, inat_in_l48 = sub$in_l48)
+                     in_l48_report = sub$in_l48_report, inat_in_l48 = sub$in_l48,
+                     cam_in_l48_report = camr$in_l48_report)
   }
 
   inat_y <- make_inat_cell_year_matrix(inat_df, species)

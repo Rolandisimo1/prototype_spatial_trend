@@ -63,6 +63,14 @@ N_SITE_MID    <- 9000L
 INAT_MID      <- 20000
 RANGE_VOL     <- 300L
 WINDOW_VOL    <- 0.4
+# SMALL block (2026-11-26, hazel_tier1_global_power_prompt.md Part B): country-scale ranges. Added as a THIRD
+# block; RW and VOL rows are unchanged. The range seed stays the RW/VOL seed (min/max of RANGE_LEVELS), so the
+# 5- and 10-cell ranges are the first cells of the same breadth-first walk (nested inside the 25-cell range).
+SMALL_RANGE   <- c(5L, 10L, 25L)
+SMALL_CAM     <- c(1000L, 3000L, 9000L)
+SMALL_INAT    <- 5000
+SMALL_WINDOW  <- 0.6
+SMALL_EFFECT  <- c(0, -0.05, -0.10)
 
 #' @name build_tier1_design
 #' @description One row per design cell x effect x replicate, for one block.
@@ -80,7 +88,11 @@ build_tier1_design <- function(block) {
     expand.grid(rep_id = seq_len(N_REP), effect = EFFECT_LEVELS,
                 inat_records = INAT_LEVELS, n_site = CAM_LEVELS,
                 range_cells = RANGE_VOL, window_frac = WINDOW_VOL)
-  } else stop("TIER1_BLOCK must be RW or VOL")
+  } else if (block == "SMALL") {
+    expand.grid(rep_id = seq_len(N_REP), effect = SMALL_EFFECT,
+                inat_records = SMALL_INAT, n_site = SMALL_CAM,
+                range_cells = SMALL_RANGE, window_frac = SMALL_WINDOW)
+  } else stop("TIER1_BLOCK must be RW, VOL or SMALL")
   d <- d[order(d$range_cells, -d$window_frac, d$n_site, d$inat_records, -d$effect, d$rep_id), ]
   d$block <- block
   d$row_id <- seq_len(nrow(d)); rownames(d) <- NULL
@@ -88,7 +100,7 @@ build_tier1_design <- function(block) {
 }
 
 if (length(args) && args[1] == "design") {
-  for (b in c("RW", "VOL")) {
+  for (b in c("RW", "VOL", "SMALL")) {
     d <- build_tier1_design(b); f <- sprintf("tier1_design_%s.csv", b)
     write.csv(d, f, row.names = FALSE); cat(b, nrow(d), "rows ->", f, "\n")
   }
@@ -166,7 +178,12 @@ run_tier1_replicate <- function(cfg) {
     r_cam_det_sites = sum(rowSums(sim$y, na.rm = TRUE) > 0),
     r_cam_naive_occ = mean(rowSums(sim$y, na.rm = TRUE) > 0),
     r_cam_det_total = sum(sim$y, na.rm = TRUE),
-    r_inat_records  = sum(sim$y_inat, na.rm = TRUE))
+    r_inat_records  = sum(sim$y_inat, na.rm = TRUE),
+    # Part B: realized volume the laptop calibration predicts SD from
+    r_cam_siteyears = constants$nsite,
+    r_cam_det_cell50 = if (!is.null(inputs$cam_cell50)) length(unique(inputs$cam_cell50[des$site_keep][rowSums(sim$y, na.rm = TRUE) > 0])) else NA_integer_,
+    r_cam_det_cell100 = length(unique(constants$cell[rowSums(sim$y, na.rm = TRUE) > 0])),
+    r_dup_sites = constants$nsite - des$diag$d_nsite_unique)
   cat(sprintf("[design] CAR nodes=%d ncell50=%d nsite=%d (unique %d of pool %d) cam years %d-%d s_occ=%.4f\n",
               constants$ncell100, constants$ncell50, constants$nsite, des$diag$d_nsite_unique,
               des$diag$d_site_pool, des$diag$d_cam_year_min, des$diag$d_cam_year_max, des$s_occ))
@@ -187,6 +204,12 @@ run_tier1_replicate <- function(cfg) {
   elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
 
   m <- compute_estimator_metrics(samples, truth, constants, inputs$cell100_geo)
+  # Part B: posterior SD, 95% interval, exclusion of 0, R-hat and ESS for BOTH year_beta and total_var_beta
+  pb <- function(x, nm) { q <- stats::quantile(x, c(0.025, 0.975), names = FALSE)
+    stats::setNames(data.frame(mean(x), stats::sd(x), q[1], q[2], as.integer(q[1] > 0 | q[2] < 0), .split_rhat(x),
+                               unname(coda::effectiveSize(x))),
+                    paste0(nm, c("_pmean", "_psd", "_q025", "_q975", "_excl0", "_rhat", "_ess"))) }
+  m <- cbind(m, pb(samples[, "year_beta"], "yb"), pb(samples[, "total_var_beta"], "tvb"))
   cbind(cfg, des$diag, realized, cam_pct_true = cam_pct_true,
         yv_true = truth$year_var, m, elapsed_sec = elapsed, n_burnin = N_BURNIN, n_iter = N_ITER,
         status = "OK", stringsAsFactors = FALSE)

@@ -49,11 +49,20 @@ v3_camera_raw <- function(occ_covs, r) {
   cid <- terra::cellFromXY(r, terra::crds(pts))
   if (anyNA(cid)) stop("STOP (in_l48 rule): ", sum(is.na(cid)), " camera deployments fall outside the v3 raster")
   b <- as.data.frame(r[cid])
+  # Roland 2026-11-26: a camera on in_l48 = 0 is KEPT when its cell carries land values (any non-zero band other
+  # than in_l48 / pa_strict); only an all-zero ocean pixel stops the build. Counted and reported per species.
   bad <- which(b$in_l48 != 1)
-  if (length(bad)) v3_stop("STOP (in_l48 rule): ", length(bad), " of ", nrow(b), " camera deployments fall on in_l48 = 0 (",
-                        length(unique(cid[bad])), " distinct 5 km cells), e.g. lon/lat ",
-                        paste(sprintf("%.3f/%.3f", occ_covs$longitude[head(bad, 5)], occ_covs$latitude[head(bad, 5)]), collapse = "; "))
-  list(raw = b, cell = cid)
+  cov_bands <- setdiff(V3_BANDS, c("in_l48", "pa_strict"))
+  ocean <- bad[rowSums(abs(as.matrix(b[bad, cov_bands, drop = FALSE]))) == 0]
+  cam_in_l48_report <- data.frame(deployments = nrow(b), deployments_in_l48_0 = length(bad),
+    cells_in_l48_0 = length(unique(cid[bad])), deployments_ocean_pixel = length(ocean))
+  if (length(bad)) {
+    cat("camera deployments on in_l48 = 0 (kept, land values):\n")
+    print(data.frame(cell = cid[bad], lon = occ_covs$longitude[bad], lat = occ_covs$latitude[bad])[!duplicated(cid[bad]), ], row.names = FALSE)
+  }
+  if (length(ocean)) stop("STOP (in_l48 rule): ", length(ocean), " camera deployments fall on all-zero ocean pixels, e.g. lon/lat ",
+                          paste(sprintf("%.3f/%.3f", occ_covs$longitude[head(ocean, 5)], occ_covs$latitude[head(ocean, 5)]), collapse = "; "))
+  list(raw = b, cell = cid, in_l48_report = cam_in_l48_report)
 }
 
 #' @name v3_inat_subcells
