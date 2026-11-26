@@ -82,3 +82,48 @@ Raw listing: scratchpad `squeue_20261125.txt` (191 rows).
 Nothing is launched before Roland sees this audit.
 
 Note: follow-up 2 refers to "the year-scale check in the camera-anchored grid (my previous message)". No such message was received; this audit covers that check.
+
+## Step 0 — bug fixes (2026-11-26)
+
+The fleet bundles are built by `~/isdm/fleet_v2u/run_fleet_prep.R`, which sources `~/isdm/v2_prep/{prep_data_for_spoccupancy,pipeline_helper,integration_helper_v2}.R`. Chains run with the centred runner `ctr_fleet/HPC_run_model_single_ctr.R`: 12 chains of 150,000 samples after 10,000 burn-in.
+
+So that every earlier bundle and fit stays reproducible, the fixes are NEW files written beside the originals; no existing file is edited.
+- The originals are mirrored, unchanged, in `refit_v3/orig/`.
+- The new files are deployed to `~/isdm/v2_prep/`.
+
+| File (repo `refit_v3/` → Hazel) | What changed |
+|---|---|
+| `integration_helper_v3.R` → `~/isdm/v2_prep/` | Fork of `integration_helper_v2.R` plus the centring functions. See the list below the table. |
+| `run_fleet_prep_v3.R` → `~/isdm/v2_prep/` | Fork of `run_fleet_prep.R`. See the list below the table. |
+| `model_code_v3_national_scalar_ctr.R` → `~/isdm/v2_prep/` | Fork of the centred production model block. See the list below the table. |
+
+**`integration_helper_v3.R`:**
+- Soil is dropped from the covariate vectors.
+- The soil exclusion in `make_inat_xdat` (old line 207) is removed. That exclusion left soil UNSCALED on the iNat side while the camera side was z-scored: a second shared-coefficient scale bug in the current fleet, although `make_reduced_input_v2.R` had already dropped soil_sand.
+- The land-mask layer changes from soil_clay to elevation (same brick, static).
+- The soil-built grid50 recipe functions `prep_inat_data_grid*` are removed. They are never called by the fleet prep and remain in v2.
+- `make_inat_xdat` returns the scaling constants it applied.
+- New `assert_shared_scales()`.
+- Every `calcIntensity_*` takes `pop_term`, used in Step 5.
+
+**`run_fleet_prep_v3.R`:**
+- Year scaling uses ONE centre and SD from the window's calendar years, for both `year_vals` and `year_occ`. The old code z-scored `year_occ` over deployment rows.
+- KEEP list without soil.
+- `hasSVC` removed from the constants.
+- The `$scales` record covers the year, every occ_covars/xdat_inat column, MWMT and MCMT.
+- `assert_shared_scales()` runs before the bundle is written.
+- OUT_DIR is mandatory and must be empty or new.
+
+**`model_code_v3_national_scalar_ctr.R`:**
+- One flag, `has_SVC`.
+- The Step 5 population term behind `use_inat_pop_bias`.
+- Step 6 priors, via the constant vector `occ_beta_sd` and the inat_b1/inat_b2 priors.
+- `inat_on` for the camera-only reference.
+
+What `assert_shared_scales()` checks:
+- Every term has a camera and an iNat (centre, SD) pair, and the two pairs are identical.
+- occ_covars and xdat_inat have the same column names in the same order.
+- Derived columns are built only from registered terms.
+- `year_occ` and `year_vals` map back to whole calendar years with the registered constants.
+
+The fleet's current units mismatch, for the record: in a 5-year window, deployment-row SD is about 1.41 years against calendar-year SD 1.58, so one calendar year was 0.707 camera units against 0.632 iNat units.
