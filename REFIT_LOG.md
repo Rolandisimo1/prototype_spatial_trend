@@ -301,3 +301,48 @@ No sub-cell had all-zero bands, so none is an ocean pixel.
 - **v3 simulation inputs:** `00v3_prep_sim_inputs.R` now verifies the row set in raster order (max gap < 1e-6 required), then re-orders the rows by cell50 so every v3 value lands in its own cell.
 - A guard stops the build if any object other than xdat_inat, MWMT_inat or MCMT_inat has one row per sub-cell.
 - Resubmitted as job 2111423.
+
+## Smoke round 2 (HPC_r2): all 16 PASSED; 192 pilot chains submitted (2026-11-26)
+
+Every smoke run had a finite initial logProb and finished 500 iterations (200 burn-in + 300).
+
+Seconds per iteration, measured from the smoke runs:
+
+| Species | a | b | c | camonly |
+|---|---|---|---|---|
+| white-tailed deer | 1.82 | 1.89 | 1.96 | 0.21 |
+| coyote | 1.78 | 1.97 | 2.19 | 0.16 |
+| moose | 0.29 | 0.30 | 0.37 | 0.06 |
+| eastern chipmunk | 0.62 | 0.86 | 0.93 | 0.14 |
+
+- **Build and compile time:** about 1 h for deer and coyote, 10–13 min for chipmunk, 4 min for moose.
+- **Projected time for 160,000 iterations:**
+  - deer c: 3.6 d;
+  - coyote c: 4.1 d (old ctr fleet coyote: 2.8–3.2 d);
+  - chipmunk c: 1.7 d;
+  - moose c: 0.7 d.
+- **Peak RSS in the smoke runs:** 2–14 GB. The stored samples add about 7 GB: roughly 2,750 monitored columns × 150,000 rows.
+- **Requests:**
+
+  | Runs | Memory | Walltime |
+  |---|---|---|
+  | deer a/b/c | 32G | 5-12:00 |
+  | coyote a/b/c | 32G | 6-00:00 |
+  | chipmunk a/b/c | 24G | 2-12:00 |
+  | moose a/b/c | 24G | 1-06:00 |
+  | all camonly | 16G | 1-00:00 |
+
+  These are within the long QOS limit (MaxWall 10 days).
+- **Submitted:** 192 chains, jobs 2115440–2115631. The list is in `refit_v3/pilot_submitted.txt`, and logs and chains are in each `HPC_r2/<run>/`.
+
+## v3 simulation inputs built (job 2111423)
+
+- `prepped_sim_inputs_v3.RDS` was written.
+- Row check in raster order: max gap 0. The old inputs had 1.9% of sub-cells feeding their own cell50.
+- The rows are now in cell50 order, and the assert passed: every row's cell50 matches the block it feeds.
+- No other object is indexed by sub-cell row.
+
+## Sub-cell order audit of every bundle
+
+- The first pass (job 2111456, MWMT within-block SD ratio) does NOT discriminate. The known-scrambled bobcat bundle scored 0.379 and the known-sorted v3 moose bundle 0.389, because raster order keeps neighbours along each raster row. Its verdicts are discarded.
+- The exact audit (job 2115432) rebuilds the rows per bundle and matches the stored MWMT in raster versus sorted order.
