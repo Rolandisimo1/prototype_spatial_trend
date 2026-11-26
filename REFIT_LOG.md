@@ -278,3 +278,26 @@ No sub-cell had all-zero bands, so none is an ocean pixel.
   - whether year_beta in versions a/b/c matches the camera-only version.
 - If the two fields fail to mix (R-hat > 1.05 or ESS < 100 in many cells), a FLEET-WIDE rule follows for species whose range has MWMT–MCMT correlation above 0.85. There will be no chipmunk-only fix.
 - The range-subset VIFs of 5.3–8.0 for deer, coyote and moose (MWMT highest) are EXPECTED, not a spec failure. Over the whole lower 48 the maximum VIF is 4.2; restricting to a species' range raises it.
+
+## Smoke round 1 (2026-11-26): every version failed on a non-finite initial logProb
+
+- **Cause** (diag_na_logprob.R, job 2111320): the bundle inits carry no `sigma_year_beta` or `sigma_year_var`, so the prior on year_beta and year_var cannot be evaluated.
+- **Fix:** `build_v3_pilot_dirs.R` now starts both hyper-SDs at 1 (inside their dunif(0, 2) priors, as in the simulations) and year_beta and year_var at 0 when missing.
+- The round-1 run directories under `refit_v3/HPC/` are left untouched. Nothing ran in them: the smoke runs wrote to `smoke/` and failed before writing anything.
+- The rebuilt directories go to `refit_v3/HPC_r2/`, with smoke output in `smoke_r2/`.
+- The runner now names any variable with a non-finite logProb before it stops.
+- I cancelled the 9 round-1 smoke chains still compiling or pending (my own smoke jobs; they would have hit the same stop).
+- Resubmitted: run directories plus 16 smoke chains for all four species (job 2111424).
+
+## Simulation inputs: the old bobcat sub-cell rows were scrambled (job 2111328)
+
+- The first v3 simulation-input build (2111051) stopped on its own row check: the rebuilt sub-cells did not match the stored MWMT_inat.
+- `diag_subcell_order.R` shows the stored rows are in **raster order**: the raster-order rebuild matches exactly, the cell50-sorted one does not (median gap 0.45 SD).
+- **Cause:** the ORIGINAL bobcat helper (`HPC/bobcat/integration_helper.R`) sorted only its index table by cell50. The covariate array stayed in raster order, so `inat_cell50_start/end` pick the wrong rows.
+- **Only 1.9% of sub-cell rows feed their own cell50, and 3.7% feed their own cell100.**
+- `prepped_sim_inputs_with_array.RDS` inherits this, so every simulation built on it simulated AND fitted iNat intensity with a near-random sub-cell to cell50 mapping. This covers the earlier Tier 1 runs and the 720-fit camera-anchored grid.
+- Those fits are internally consistent, since truth and fit use the same mapping. But the within-cell covariate signal in the iNat intensity was averaged over sub-cells from elsewhere in the range.
+- **The production v2/v2u fleet is NOT affected:** `integration_helper_v2.R` carries the "ROW ORDER FIX" that sorts the array before computing start/end.
+- **v3 simulation inputs:** `00v3_prep_sim_inputs.R` now verifies the row set in raster order (max gap < 1e-6 required), then re-orders the rows by cell50 so every v3 value lands in its own cell.
+- A guard stops the build if any object other than xdat_inat, MWMT_inat or MCMT_inat has one row per sub-cell.
+- Resubmitted as job 2111423.

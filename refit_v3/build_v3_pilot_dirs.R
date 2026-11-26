@@ -16,7 +16,7 @@
 # =============================================================================
 suppressPackageStartupMessages(library(dplyr))
 source("/home/rwkays/isdm/v2_prep/v3_covariate_functions.R")
-R3 <- "/share/rwkays/rwkays/refit_v3"; CF <- "/share/rwkays/rwkays/ctr_fleet"
+R3 <- "/share/rwkays/rwkays/refit_v3"; RUN_ROOT <- Sys.getenv("RUN_ROOT", file.path(R3, "HPC_r2")); CF <- "/share/rwkays/rwkays/ctr_fleet"
 Cw <- read.csv(file.path(CF, "fleet_win5/C_win5_used.csv"), header = FALSE, col.names = c("run", "C"))
 camp <- read.csv(file.path(CF, "campaign_excl_run/table_campaign_strong_effects.csv"), check.names = FALSE, stringsAsFactors = FALSE)
 CAMP_LABEL <- c(coyote = "Coyote", bobcat = "Bobcat", northern_raccoon = "Northern raccoon",
@@ -53,7 +53,7 @@ for (sp in commandArgs(TRUE)) {
     cat(sp, ":", excl_note, "\n")
   }
   for (v in c("a", "b", "c", "camonly")) {
-    tok <- paste0(sp, "_v2u_v3_win5_", v); dst <- file.path(R3, "HPC", tok)
+    tok <- paste0(sp, "_v2u_v3_win5_", v); dst <- file.path(RUN_ROOT, tok)
     if (file.exists(dst)) stop("refusing to reuse ", dst)
     b <- b0; cl <- b$constants_list
     if (v == "a") {
@@ -71,6 +71,10 @@ for (sp in commandArgs(TRUE)) {
     il$occ_beta <- rep(0, cl$numOccCovars)
     il$theta0c <- il$theta0 + il$theta1 * C; il$theta0 <- NULL
     if (v == "c") { il$inat_b1 <- 0; il$inat_b2 <- 0 }
+    # 2026-11-26: the bundle inits carry no sigma_year_beta / sigma_year_var, so the initial logProb was NA in every
+    # smoke test (HPC/ dirs, round 1). Start both hyper-SDs at 1 (inside their dunif(0, 2) priors), as the sims do.
+    for (nm in c("sigma_year_beta", "sigma_year_var")) if (is.null(il[[nm]]) || anyNA(il[[nm]])) il[[nm]] <- 1
+    for (nm in c("year_beta", "year_var")) if (is.null(il[[nm]]) || anyNA(il[[nm]])) il[[nm]] <- 0
     b$constants_list <- cl; b$inits_list <- il
     b$occ_cov_names <- colnames(cl$occ_covars)
     b$v3_version <- v; b$campaign_exclusion <- excl_note

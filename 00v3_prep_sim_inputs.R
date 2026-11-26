@@ -23,8 +23,9 @@
 # integration_helper.R::make_inat_xdat made them (soil_clay & NDVI-2008 mask,
 # grid50 mode resample, NDVI_mean non-NA in every year, stable order by cell50)
 # and checked row-for-row against the bundle (block sizes and the scaled MWMT
-# values) before any v3 value is attached. Camera deployments on in_l48 = 0
-# stop the build; iNat sub-cells on in_l48 = 0 are kept and counted.
+# values, in the old RASTER order) before any v3 value is attached, then put in
+# cell50 order. Cameras on in_l48 = 0 are kept on land values (ocean stops);
+# iNat sub-cells on in_l48 = 0 are kept and counted.
 # Run with plotting_env (terra; no nimble). Env: SIM_BASE (dir holding the old
 # inputs), GLM_CSV, OUT (refused if it exists).
 # =============================================================================
@@ -62,19 +63,27 @@ for (y in 2008:2025) {
   ry <- mask(resample(rb(y), brick, method = "bilinear"), mk)[["NDVI_mean"]]
   ndvi_ok <- ndvi_ok & !is.na(values(ry)[cand, 1])
 }
-keep <- cand[ndvi_ok]
-ord <- order(gv[keep]); keep <- keep[ord]; c50 <- gv[keep]          # order() is stable, as in make_inat_xdat
+keep <- cand[ndvi_ok]; c50 <- gv[keep]                              # RASTER order, as the original helper left it
+# 2026-11-26 finding (diag_subcell_order.R, job 2111328): the ORIGINAL bobcat helper (HPC/bobcat/integration_helper.R)
+# sorted only its index table by cell50 and left the covariate array in raster order, so inat_cell50_start/end
+# picked the wrong rows: only 1.9% of sub-cell rows fed their own cell50 (3.7% their own cell100). The old sim
+# inputs inherit this. Step 1 proves the row set by matching the stored MWMT in RASTER order exactly; step 2
+# puts the rows in cell50 order, which is what start/end assume, so every v3 value lands in its own cell50.
 blk <- cl$inat_cell50_end - cl$inat_cell50_start + 1
 stopifnot("rebuilt sub-cell count differs from the bundle" = length(keep) == nrow(cl$xdat_inat),
           "rebuilt per-cell50 block sizes differ from the bundle" = all(as.vector(table(factor(c50, levels = active))) == blk))
-# row-identity check on a value the old bundle stores: MWMT (2008 layer) z-scored with the old camera constants
 sf <- bun$real_data$scaling_factors; m <- sf[sf$covar == "MWMT", ]
 mw <- values(mask(brick[["MWMT"]], mk))[keep, 1]
-mw[is.na(mw)] <- NA
+for (g in unique(c50[is.na(mw)])) { i <- which(c50 == g); mw[i][is.na(mw[i])] <- mean(mw[i], na.rm = TRUE) }  # old NA fill
+mw[is.na(mw)] <- mean(mw, na.rm = TRUE)
 dz <- abs((mw - m$mean) / m$sd - cl$MWMT_inat[, 1])
-cat("row check vs bundle MWMT_inat[,1]: median |diff|", signif(median(dz, na.rm = TRUE), 3),
-    " 99th pct", signif(quantile(dz, 0.99, na.rm = TRUE), 3), " NA", sum(is.na(dz)), "\n")
-stopifnot("rebuilt sub-cell rows do not match the bundle's MWMT_inat" = median(dz, na.rm = TRUE) < 1e-4)
+cat("row check (raster order) vs bundle MWMT_inat[,1]: max |diff|", signif(max(dz), 3), "\n")
+stopifnot("rebuilt sub-cell rows do not match the bundle's MWMT_inat in raster order" = max(dz) < 1e-6)
+own <- match(c50, active); blkid <- rep(seq_along(blk), blk)
+cat("old inputs: share of sub-cell rows summed into their own cell50:", round(mean(own == blkid), 4), "\n")
+ord <- order(c50); keep <- keep[ord]; c50 <- c50[ord]                 # cell50 order (stable), matching start/end
+stopifnot(all(match(c50, active) == blkid))
+cat("v3 inputs: sub-cell rows re-ordered by cell50; every row now feeds its own cell50\n")
 xy <- xyFromCell(brick, keep); cid <- cellFromXY(v3r, xy)
 stopifnot(!anyNA(cid), max(abs(xyFromCell(v3r, cid) - xy)) < 1e-6)
 inat_raw <- as.data.frame(v3r[cid])
@@ -120,13 +129,20 @@ rp <- inputs$real_post_means; rp$occ_beta <- setNames(conv$true_occ_beta, V3_OCC
 
 out <- inputs
 out$constants_list <- cl3
+# guard: nothing else may be indexed by sub-cell row (it would stay in the old raster order)
+nr <- nrow(cl$xdat_inat); replaced <- c("xdat_inat", "MWMT_inat", "MCMT_inat")
+rowobj <- function(lst, pre) unlist(lapply(names(lst), function(n) { x <- lst[[n]]
+  d <- if (is.null(dim(x))) length(x) else dim(x)[1]; if (is.numeric(x) && d == nr) paste0(pre, n) }))
+hits <- setdiff(c(rowobj(cl, ""), rowobj(inputs[setdiff(names(inputs), "constants_list")], "inputs$")), replaced)
+cat("objects with", nr, "rows besides the replaced three:", if (length(hits)) paste(hits, collapse = ", ") else "none", "\n")
+if (length(hits)) stop("sub-cell-row objects not re-ordered: ", paste(hits, collapse = ", "))
 # Part B: the 50 km cell of each camera deployment (realized 'camera cells' for the laptop calibration)
 cpts <- project(vect(as.data.frame(occ[, c("longitude", "latitude")]), geom = c("longitude", "latitude"), crs = "EPSG:4326"), crs(grid50))
 out$cam_cell50 <- terra::extract(grid50, cpts)[, 2]
 if (!is.null(out$base_inits$occ_beta)) out$base_inits$occ_beta <- rep(0, length(V3_OCC))   # inits sized to the v3 design
 out$real_post_means <- rp
 out$v3 <- list(conversion = conv, glm_unused = unused, clamp = des$clamp, pop_center = des$pop_center,
-               scales = des$scales, cam_cell = camr$cell, inat_cell = cid, inat_in_l48 = inat_raw$in_l48,
+               scales = des$scales, cam_cell = camr$cell, inat_cell = cid, subcell_order = "cell50 (fixed; old inputs were raster order, 1.9% own-cell)", inat_in_l48 = inat_raw$in_l48,
                built = format(Sys.time()), source = "prepped_sim_inputs_with_array.RDS + covariates_5km_epsg5070.tif")
 # real_post_means keeps the OLD spatial fields and intercepts by construction (only occ_beta replaced)
 saveRDS(out, OUT); cat("wrote", OUT, "\n")

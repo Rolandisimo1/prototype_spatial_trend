@@ -18,7 +18,7 @@ PROJ <- "/share/rwkays/rwkays/refit_v3"
 species <- Sys.getenv("SPECIES"); chain_id <- as.integer(Sys.getenv("CHAIN_ID"))
 NITER <- as.integer(Sys.getenv("NITER", "150000")); NBURNIN <- as.integer(Sys.getenv("NBURNIN", "10000"))
 stopifnot(nzchar(species), !is.na(chain_id), chain_id %in% 1:12)
-setwd(file.path(PROJ, "HPC", species)); project_dir <- getwd()
+RUN_ROOT <- Sys.getenv("RUN_ROOT", file.path(PROJ, "HPC_r2")); setwd(file.path(RUN_ROOT, species)); project_dir <- getwd()
 if (file.exists("BUNDLE_REVIEW_REQUIRED")) stop("BUNDLE_REVIEW_REQUIRED present")
 source("integration_helper_v3.R")
 source("model_code_v3_national_scalar_ctr.R")
@@ -40,7 +40,12 @@ t0 <- Sys.time()
 model <- nimbleModel(model_code_v3_national_scalar_ctr, constants = cl, data = dat,
                      inits = input_data$inits_list, calculate = FALSE)
 Cmodel <- compileNimble(model)
-lp0 <- Cmodel$calculate(); cat("initial logProb:", lp0, "\n"); if (!is.finite(lp0)) stop("non-finite initial logProb")
+lp0 <- Cmodel$calculate(); cat("initial logProb:", lp0, "\n")
+if (!is.finite(lp0)) {
+  for (v in model$getVarNames()) { nd <- model$expandNodeNames(v); if (!length(nd)) next
+    l <- Cmodel$calculate(nd); if (!is.finite(l)) cat("  non-finite logProb in", v, "\n") }
+  stop("non-finite initial logProb")
+}
 conf <- configureMCMC(model, enableWAIC = TRUE)
 do.call(conf$addMonitors, as.list(mons))
 Cmcmc <- compileNimble(buildMCMC(conf), project = model)
