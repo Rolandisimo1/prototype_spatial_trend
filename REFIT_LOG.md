@@ -224,3 +224,47 @@ This is a fork; `pipeline_helper.R` is not edited.
   - `assert_shared_scales()` and the `v3_*` functions moved to the nimble-free `v3_covariate_functions.R`.
   - The frozen `model_code_national_scalar.R` still reads `hasSVC`, so the simulated constants keep both flags; that file is not edited.
 - **Job:** sim-input build 2110482 (48G/4h).
+
+## Bundles 2111046–2111049 (2026-11-26): built; Step 4 STOP for eastern chipmunk
+
+All four pilot bundles were built.
+- Year scale: centre 2023, SD 1.581, so one calendar year = 0.6325 units in both streams.
+- `assert_shared_scales` PASSED on each bundle: 16 terms, of which 3 are derived.
+- Cameras on in_l48 = 0 were kept with land values (there were no ocean pixels):
+  - deer: 3 cells (Inwood Hill NY; Aransas coast TX ×2);
+  - coyote: 5 cells (the same three plus Elkhorn Slough CA and Seattle WA);
+  - chipmunk: 1 cell (Inwood Hill);
+  - moose: 0.
+
+**in_l48 = 0 iNat sub-cells, kept:**
+
+| Species | Sub-cells on in_l48 = 0 | cell50s touched | iNat records in those cell50s | Records, weighted by sub-cell share | All iNat records (window) |
+|---|---|---|---|---|---|
+| white-tailed deer | 7,878 of 274,882 (2.87%) | 319 | 30,414 | 3,709 | 140,269 |
+| coyote | 8,167 of 318,361 (2.57%) | 345 | 12,799 | 1,936 | 42,514 |
+| moose | 3,792 of 51,806 (7.32%) | 89 | 921 | 357 | 8,003 |
+| eastern chipmunk | 3,444 of 131,191 (2.63%) | 139 | 8,436 | 1,379 | 33,127 |
+
+No sub-cell had all-zero bands, so none is an ocean pixel.
+
+**Clamping** (iNat values set to the camera 1–99% bounds): the full per-covariate tables are in the bundle logs `~/isdm/refit_v3/logs/bundle_v3b_<sp>_21110xx.log`.
+- The largest effects are on log_dist_water, CWD, rugged and MWMT/MCMT: thousands to tens of thousands of sub-cells per species.
+- log_pop is clamped in at most 217 sub-cells.
+
+**Step 4, collinearity of all 15 terms** (`diagnostics/collinearity_<sp>.csv`):
+
+| Species | Camera max abs(r) | Camera max VIF | iNat max abs(r) | iNat max VIF | Result |
+|---|---|---|---|---|---|
+| white-tailed deer | 0.793 (MCMT–MWMT) | 5.33 (MWMT) | 0.790 (water_x_cwd–CWD) | 5.86 (MWMT) | pass |
+| coyote | 0.614 (MCMT–MWMT) | 3.45 (MWMT) | 0.770 (water_x_cwd–CWD) | 5.01 (MWMT) | pass |
+| moose | 0.724 (MWMT–log_pop) | 6.87 (MWMT) | 0.796 (MWMT–forest_x_mwmt) | 7.97 (MWMT) | pass |
+| eastern chipmunk | **0.859 (MCMT–MWMT)** | **11.00 (MWMT)** | **0.865 (MCMT–MWMT)** | **10.67 (MWMT)** | **STOP** |
+
+- Chipmunk: the next-highest pairs are rugged–deciduous 0.67 and MWMT–CWD 0.60. The VIFs above 5 are MWMT and MCMT only.
+- The spec expected max abs(r) of about 0.72 and every VIF below 5. Deer, coyote and moose pass the stopping thresholds, but their max VIFs (5.0–8.0, always MWMT) exceed that expectation.
+- Note: MWMT and MCMT enter the model through their spatially varying CAR fields, not as fixed effects. The VIF treats them as fixed columns, as the spec asks.
+- Per the stopping rule, the chipmunk pilot is halted pending Roland.
+
+**Step 7 preparation, for the three passing species only:** job 2111163 builds their run directories (versions a, b, c and camonly) and submits one 300-iteration SMOKE chain per run (12 jobs). The smoke output goes to `refit_v3/smoke/`.
+- No full pilot chain is submitted yet.
+- The simulation-input build 2111051 is still pending.
