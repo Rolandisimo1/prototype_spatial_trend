@@ -268,3 +268,13 @@ No sub-cell had all-zero bands, so none is an ocean pixel.
 **Step 7 preparation, for the three passing species only:** job 2111163 builds their run directories (versions a, b, c and camonly) and submits one 300-iteration SMOKE chain per run (12 jobs). The smoke output goes to `refit_v3/smoke/`.
 - No full pilot chain is submitted yet.
 - The simulation-input build 2111051 is still pending.
+
+### Roland 2026-11-26: chipmunk runs as is (option 1)
+
+- The VIF stop rule is meant for ordinary coefficients. For the spatially varying MWMT and MCMT fields, collinearity is checked in the fits instead.
+- The chipmunk pilot gets the same four versions as the other three species (dirs and smoke via job submitted 2026-11-26 ~09:30). Its report adds:
+  - the posterior correlation between MWMT_effect and MCMT_effect, overall and per 100 km cell;
+  - R-hat and ESS for both fields and for link_occ_intercept;
+  - whether year_beta in versions a/b/c matches the camera-only version.
+- If the two fields fail to mix (R-hat > 1.05 or ESS < 100 in many cells), a FLEET-WIDE rule follows for species whose range has MWMT–MCMT correlation above 0.85. There will be no chipmunk-only fix.
+- The range-subset VIFs of 5.3–8.0 for deer, coyote and moose (MWMT highest) are EXPECTED, not a spec failure. Over the whole lower 48 the maximum VIF is 4.2; restricting to a species' range raises it.
