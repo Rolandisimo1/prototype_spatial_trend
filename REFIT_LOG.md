@@ -346,3 +346,31 @@ Seconds per iteration, measured from the smoke runs:
 
 - The first pass (job 2111456, MWMT within-block SD ratio) does NOT discriminate. The known-scrambled bobcat bundle scored 0.379 and the known-sorted v3 moose bundle 0.389, because raster order keeps neighbours along each raster row. Its verdicts are discarded.
 - The exact audit (job 2115432) rebuilds the rows per bundle and matches the stored MWMT in raster versus sorted order.
+
+### Exact sub-cell order audit (job 2115432) — RESULT
+
+- The exact test covered every Arielle-era bundle under `HPC/`, meaning the non-v2 bundles (`diagnostics/subcell_order_audit_exact.csv` on /share). For each one it rebuilt the rows and matched the stored MWMT exactly in either raster order or cell50-sorted order. All 70 bundles resolved; none came back unverified.
+- **SCRAMBLED (raster order): all 28 bundles dated 2026-04-28 to 2026-06-08.** These are Arielle's original single-species fits:
+  - `HPC/Converged/` (19): American badger, collared peccary, coyote, eastern chipmunk, eastern fox squirrel, eastern gray squirrel, elk, fisher, groundhog, kit fox, moose, northern raccoon, red fox, red squirrel, rock squirrel, snowshoe hare, striped skunk, Virginia opossum, white-tailed deer;
+  - `Poor_mixing/`: grey fox, grey wolf;
+  - other top-level folders: bobcat (+ `_reduced`), American black bear, brown bear, mule deer, North American porcupine.
+  - Share of sub-cells feeding their own cell50: 1.8–9.1%, except brown bear at 24%.
+  - The bobcat copies made later are also scrambled: `test_bobcat` (07-06), `_diag_test_bobcat_repro` (07-29) and `_repro_lowload_test_bobcat` (08-02).
+- **Sorted:** every bundle from 2026-07-09 onward:
+  - the deer bundles of 07-09;
+  - `wtd_ecoregion` and `wtd_national_scalar` (07-18);
+  - `moose`, `moose_ecoregion` and `moose_national_scalar` (07-21);
+  - all `*_v1fix*` bundles.
+  - The first-pass ratio audit already showed the v2/v2u/ctr fleet bundles as sorted (ratio 0.08–0.4).
+- **Affected outputs:** Arielle's original single-species fits and any maps or trends drawn from them.
+
+## Simulations: launch approved by Roland (2026-11-26)
+
+- Code deployed to rsstu `prototype_spatial_trend/`: 01k, 01l, sim_helpers_tier1, 02l, and the SMALL design. The Hazel copies were the pre-fix versions.
+- **v3 smoke tests:**
+  - Tier 1: 33 rows (22 RW/VOL plus 11 SMALL), job 2118426, written to `tier1_smoke_v3_*`.
+  - Camera-anchored grid: 9 rows at 8,000 iterations, job 2118427, written to `camanch_smoke_v3_900w5`.
+- **Full launches** (scripts `01k_tier1_v3_sbatch.sh` and `01l_camanch_v3_sbatch.sh`) are sized from these smoke tests and write to NEW directories:
+  - `tier1_out_v3_{RW,VOL,SMALL}`;
+  - `camanch_out_v3_900w5` (8,000 iterations);
+  - `camanch_out_v3_900w5_it20k` (20,000 iterations; 320 rows in `camanch_rows_it20k.txt`, same row ids and so the same seeds).
