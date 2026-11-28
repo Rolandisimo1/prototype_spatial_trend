@@ -374,3 +374,39 @@ Seconds per iteration, measured from the smoke runs:
   - `tier1_out_v3_{RW,VOL,SMALL}`;
   - `camanch_out_v3_900w5` (8,000 iterations);
   - `camanch_out_v3_900w5_it20k` (20,000 iterations; 320 rows in `camanch_rows_it20k.txt`, same row ids and so the same seeds).
+
+### v3 simulation smoke tests PASSED; full simulations LAUNCHED (2026-11-27)
+
+**Smoke tests:** all 33 Tier 1 rows (job 2118426) and all 9 camera-anchored rows (job 2118427) finished with status OK.
+- Realised iNat volumes matched their targets: for example 852 / 3,702 / 16,593 / 86,719 records for targets of 1k / 5k / 20k / 100k.
+- Peak RSS was at most 5.0 GB for Tier 1 and 4.1 GB for the camera-anchored grid.
+
+**Time per fit at 2,000 + 8,000 iterations:**
+
+| Run | Design cell | Time per fit |
+|---|---|---|
+| Tier 1 | SMALL | about 18 min |
+| Tier 1 | VOL, 1,000 cameras | about 21 min |
+| Tier 1 | RW range 900 | about 63 min (build 13 min, 0.30 s/iter) |
+| Tier 1 | VOL, 25,000 cameras | about 88 min |
+| Camera-anchored grid | 1,000 cameras | 12–32 min |
+| Camera-anchored grid | 3,000 cameras | 25–45 min |
+| Camera-anchored grid | 9,000 cameras | 52–61 min (the pre-fix smoke tests took up to 92 min) |
+
+**Submitted arrays** (`/share/rwkays/rwkays/refit_v3/sims_v3_submitted.txt`):
+
+| Array | Job | Tasks | Rows per task | Walltime | Memory |
+|---|---|---|---|---|---|
+| Tier 1 RW | 2126425 | 1-240 | 8 | 9 h | 10G |
+| Tier 1 RW, range 900 | 2126426 | 241-300 | 8 | 14 h | 10G |
+| Tier 1 VOL | 2126427 | 1-180 | 8 | 9 h | 10G |
+| Tier 1 VOL, 25,000 cameras | 2126428 | 181-240 | 8 | 20 h | 10G |
+| Tier 1 SMALL | 2126429 | 1-54 | 15 | 8 h | 10G |
+| Camera-anchored, 1,000 cameras | 2126430 | 1-40 | 6 | 6 h | 8G |
+| Camera-anchored, 3,000 cameras | 2126431 | 41-80 | 6 | 8 h | 8G |
+| Camera-anchored, 9,000 cameras | 2126432 | 81-120 | 6 | 11 h | 8G |
+| Camera-anchored, 20,000 iterations | 2126433 | 1-64 | 5 | 12 h | 8G |
+
+- The 20,000-iteration array covers the 320 rows in `camanch_rows_it20k.txt`.
+- **Output dirs, all new:** `tier1_out_v3_{RW,VOL,SMALL}`, `camanch_out_v3_900w5` and `camanch_out_v3_900w5_it20k`.
+- **Pilot status:** 84 of 192 chains have COMPLETED, with no failures. That covers all of moose a/b/c/camonly and the camonly runs for deer, coyote and chipmunk. The other 108 chains are running.
