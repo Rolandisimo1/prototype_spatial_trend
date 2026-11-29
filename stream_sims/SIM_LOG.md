@@ -163,3 +163,57 @@ simulation and is never used as a name here.
 
 - `.gitignore` keeps the footprint csv/gpkg files local, because the repo is public. They contain deployment locations
   and embargoed-project counts. Scripts, notes, the design tables and this log are committed.
+
+## 2026-11-28 — Roland's rulings on the Stage 1 questions
+
+- **Q1, embargoed cameras.** Embargoed locations and effort are used for the footprint in BOTH regions, under the same
+  rule. A public-only footprint runs as one sensitivity run in the Stage 3 pilot.
+  - L48 rerun (`R/s1_footprint_l48.R`): of 165,542 WI deployments in the grid, 140,648 are kept, 53,922 of them embargoed.
+  - Camera sites per year, all deployments: 2,665 in 2016, 12,634 in 2023, 17,041 in 2024 and 16,854 in 2025
+    (cells: 200, 574, 811, 859).
+  - Public only (column `public`): 2,577 in 2016 and 10,012 in 2025, unchanged from Stage 1.
+- **Q2, parity.** Cameras, acoustic stations and eDNA sites at 2,099 a year. iNat and harvest stay at Actual.
+- **Q3, break-even reference.** The extra Snapshot-sized year (2,099 random camera sites) goes in **year 10**.
+- **Q4, noise.** Cell × year iid noise with SD 0.1 on log abundance in the truth. The spatial trend component has a
+  marginal SD of 2%/yr.
+- **Q5, howler.** Kept. The report will state that its camera + iNat baseline fails (the trend is not anchored).
+- Proceed to Stage 2.
+
+## 2026-11-28 — Brown howler replaced by the Brazilian squirrel (Roland)
+
+- **Ruling.** Roland: howlers are too arboreal for standard camera trapping. The Brazilian squirrel becomes the small
+  arboreal species, provided the WI and iNat data show enough camera detections.
+- **Name check.**
+  - MDD v2.5 accepts ***Sciurus brasiliensis*** (Gmelin 1788; subgenus *Guerlinguetus*; MDD id 1006709; Argentina,
+    Brazil, Paraguay). It was split from *S. aestuans*. MDD notes the proposed move to genus *Guerlinguetus* and does not
+    yet follow it.
+  - WI and iNat use ***Guerlinguetus brasiliensis***.
+  - WI also labels Atlantic Forest squirrels ***Sciurus aestuans***. That is the Guianan squirrel of Amazonia and the
+    Guianas, the pre-split name, so in the AF those labels belong to *S. brasiliensis* and are merged.
+  - *Callosciurus inornatus* (2 deployments) is an Asian species, treated as a misidentification and not merged.
+  - In this project the species is called *Guerlinguetus brasiliensis* (= *Sciurus brasiliensis*, MDD v2.5).
+- **Camera counts** (`footprints/af/scripts/s7_brazilian_squirrel.py`; same 60 s event and sensor-window filter as the
+  other species):
+  - WI *G. brasiliensis*: 429 deployments. WI *S. aestuans*: 54. Merged: **477 deployments in 48 cells** (56 projects),
+    414 of them in 2016–2025.
+  - 1,411 detection days and 1,855 independent events. Naive occupancy is 0.070 of the 6,836 valid AF deployments.
+    Detection days per camera-night: 0.0029.
+  - By year: 1–3 deployments in 2017–2021, then 96 (2022), 59 (2023), 101 (2024) and 152 (2025), in 14–27 cells a year.
+- **iNat:** 1,842 records in 2010–2025 (1,680 in 2016–2025) in 139 cells, the most of any AF pick.
+- **Verdict: enough data; no fallback species needed.**
+  - Its 48 camera cells are fewer than the fox (87), puma (72) or peccary (68), but three times the jaguar's (16). It
+    compares with the howler's 7 deployments in 1 cell.
+  - It is the only AF pick that is strong in both streams.
+  - Like every AF species, its camera data are almost all from 2022 onward.
+- **Range.** The IUCN polygon uses the pre-split concept (`SCI_NAME` "Sciurus aestuans") and covers all 461 AF cells.
+- **Applicability:** camera Y, iNat Y, acoustic Y, harvest N, eDNA Y.
+  - Acoustic Y, with classifier coverage unverified, the same assumption made for eastern gray squirrel. With the howler
+    gone, this is the only AF species with an acoustic stream.
+  - eDNA Y at a low rate, as for gray squirrel.
+- **Effects.**
+  - The picks table is now built by script (`R/build_af_picks.R`) from the camera, iNat and range tables. The agent's
+    hand-written version was truncated by a failed edit of mine and could not be restored, because it was never in git;
+    every number in the rebuilt table comes from the source tables.
+  - Fit count: AF 75,900, grand total **200,841**. The squirrel has 4 streams, against 3 for the howler.
+  - The howler line in the applicability matrix is removed. The Q5 ruling ("keep the howler, report that its baseline
+    fails") no longer applies.

@@ -4,3 +4,4 @@ footprints/**/*.csv
 footprints/**/*.gpkg
 footprints/**/dl/
 !footprints/**/*NOTES.md
+inputs/

@@ -5,7 +5,8 @@
 #   grid50     : fleet grid50 (EPSG:5070, 50 km, top-left -2925000, 3260000) as carried in the fleet34 iNat grid
 #   ranges     : fleet34 union masks (<sp>_union_cells.csv, in_union)
 #   cameras    : fleet camera deployments (raw_cam_data/combined_deployments_all.csv, 2025-08-23 build)
-#                + open WI deployments (dog_global_CT/wi_deployments_reconstructed.csv.gz) not embargoed and
+#                + WI deployments (dog_global_CT/wi_deployments_reconstructed.csv.gz), embargoed ones INCLUDED (Roland
+#                  2026-11-28: same rule in both regions; column `public` marks the public-only sensitivity footprint), and
 #                  from projects that are not already in the fleet file
 #   iNat       : fleet34 iNat grid (records per species and total mammal records = effort, per cell50-year)
 #   Snapshot   : Snapshot USA sites per year (2019-2024 file + "Snapshot USA 2025" in the WI export)
@@ -60,19 +61,21 @@ wi_l48[, embargoed := paste(project_id, deployment_name) %in% paste(emb$project_
                        paste(project_id, deployment_id) %in% paste(emb$project_id, emb$deployment_id)]
 wi_l48[, in_fleet_project := as.character(project_id) %in% fleet_proj |
                               grepl("^Snapshot USA 20(19|2[0-4])$", project_name)]
-wi_open <- wi_l48[!embargoed & !in_fleet_project & !any_flag]
-cat(sprintf("WI deployments in L48 grid: %d; embargoed %d; in fleet project %d; flagged %d; open & new %d\n",
-            n_l48_all, sum(wi_l48$embargoed), sum(wi_l48$in_fleet_project), sum(wi_l48$any_flag), nrow(wi_open)))
+wi_open <- wi_l48[!in_fleet_project & !any_flag]
+cat(sprintf("WI deployments in L48 grid: %d; in fleet project %d; flagged %d; kept %d, of which embargoed %d\n",
+            n_l48_all, sum(wi_l48$in_fleet_project), sum(wi_l48$any_flag), nrow(wi_open), sum(wi_open$embargoed)))
 
 cam <- rbind(
-  fd[!is.na(cell50), .(src, project = as.character(project_id), site = paste(project_id, site_name), year, nights = as.numeric(survey_nights), cell50)],
-  wi_open[, .(src = "wi_open", project = as.character(project_id), site = paste(project_id, location_id), year, nights = as.numeric(sensor_days), cell50)])
+  fd[!is.na(cell50), .(src, public = TRUE, project = as.character(project_id), site = paste(project_id, site_name), year, nights = as.numeric(survey_nights), cell50)],
+  wi_open[, .(src = "wi_open", public = !embargoed, project = as.character(project_id), site = paste(project_id, location_id), year, nights = as.numeric(sensor_days), cell50)])
 cam <- cam[year %in% YRS & is.finite(nights) & nights > 0]
-cam_cy <- cam[, .(deployments = .N, sites = uniqueN(site), nights = sum(nights)), by = .(src, year, cell50)]
+cam_cy <- cam[, .(deployments = .N, sites = uniqueN(site), nights = sum(nights)), by = .(src, public, year, cell50)]
 fwrite(cam_cy, file.path(OUT, "l48_cam_by_cell_year.csv"))
+fwrite(cam, file.path(OUT, "l48_cam_site_years.csv"))   # one row per deployment (site, year, nights, cell50, public); local only
 cam_y <- cam[, .(deployments = .N, sites = uniqueN(site), nights = sum(nights), cells = uniqueN(cell50)), by = .(src, year)][order(src, year)]
 cam_yall <- cam[, .(src = "fleet+wi_open", deployments = .N, sites = uniqueN(site), nights = sum(nights), cells = uniqueN(cell50)), by = year][order(year)]
-fwrite(rbind(cam_y, cam_yall), file.path(OUT, "l48_cam_by_year.csv"))
+cam_ypub <- cam[(public), .(src = "fleet+wi_open_public", deployments = .N, sites = uniqueN(site), nights = sum(nights), cells = uniqueN(cell50)), by = year][order(year)]
+fwrite(rbind(cam_y, cam_yall, cam_ypub), file.path(OUT, "l48_cam_by_year.csv"))
 
 ## per-species camera footprint (cells in range with >=1 camera, per year)
 sp_cam <- rbindlist(lapply(SPP, function(s) {
@@ -109,7 +112,7 @@ fwrite(ss_y, file.path(OUT, "l48_snapshot_sites_by_year.csv"))
 cat("\nSnapshot USA sites/yr:\n"); print(ss_y)
 cat(sprintf("Snapshot USA mean annual sites %d-%d (anchor): %.0f; WI-only cells/yr %.0f\n", min(ss_y$year), max(ss_y$year), mean(ss_y$sites_anchor), mean(ss_y$cells)))
 
-cat("\ncameras by year:\n"); print(cam_yall)
+cat("\ncameras by year (all):\n"); print(cam_yall); cat("\ncameras by year (public only):\n"); print(cam_ypub)
 cat("\nspecies footprint, 10-yr means (2016-2025):\n")
 print(sp_fp[, .(range_cells = range_cells[1], cam_cells_yr = round(mean(cam_cells, na.rm = TRUE)), cam_sites_yr = round(mean(sites, na.rm = TRUE)),
                 inat_records_yr = round(mean(inat_records)), inat_cells_yr = round(mean(inat_cells_with_record)),

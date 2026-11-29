@@ -15,14 +15,15 @@ ok("Tier B cell100 same order", us$tierB_cell100, c(888, 786, 496, 869, 144))
 ok("Tier C Level II units same order", us$tierC_l2_units, c(21, 20, 17, 21, 13))
 ok("fisher Level II units with >=10 cells", us[species == "fisher", tierC_units_ge10cells], 6)
 cy <- fread(file.path(F, "l48/l48_cam_by_year.csv"))[src == "fleet+wi_open"]
-ok("L48 camera sites 2016 / 2025", cy[year %in% c(2016, 2025), sites], c(2577, 10012))
-ok("L48 camera cells 2016 / 2025", cy[year %in% c(2016, 2025), cells], c(196, 651))
+ok("L48 camera sites 2016 / 2025 (all)", cy[year %in% c(2016, 2025), sites], c(2665, 16854))
+ok("L48 camera cells 2016 / 2025 (all)", cy[year %in% c(2016, 2025), cells], c(200, 859))
+cp <- fread(file.path(F, "l48/l48_cam_by_year.csv"))[src == "fleet+wi_open_public"]; ok("L48 public camera sites 2016 / 2025", cp[year %in% c(2016, 2025), sites], c(2577, 10012))
 ss <- fread(file.path(F, "l48/l48_snapshot_sites_by_year.csv")); ok("Snapshot USA mean annual sites 2019-2025", mean(ss$sites_anchor), 2099)
 ie <- fread(file.path(F, "l48/l48_inat_effort_cell_year.csv"))[, .(e = sum(effort, na.rm = TRUE)), by = year]
 ok("L48 all-mammal iNat records 2016 / 2025", ie[year %in% c(2016, 2025), e], c(23518, 304573))
 sf_ <- fread(file.path(F, "l48/l48_species_footprint_by_year.csv"))
 ok("fisher iNat records per yr (2016-2025 mean)", sf_[species == "fisher", mean(inat_records)], 147)
-ok("fisher camera cells per yr", sf_[species == "fisher", mean(cam_cells, na.rm = TRUE)], 74)
+ok("fisher camera cells per yr (all deployments)", sf_[species == "fisher", mean(cam_cells, na.rm = TRUE)], 93)
 
 ## Atlantic Forest
 g <- st_read(file.path(F, "af/af_grid50.gpkg"), quiet = TRUE); ok("AF grid cells", nrow(g), 461)
@@ -35,8 +36,11 @@ ok("AF non-embargoed deployments 2024 / 2025", ac[year %in% 2024:2025, deploymen
 ai <- fread(file.path(F, "af/af_inat_by_year.csv"))
 ok("AF iNat mammal records 2016 / 2024 / 2025", ai[year %in% c(2016, 2024, 2025), records_all_mammals], c(671, 7593, 487))
 pk <- fread(file.path(F, "af/af_species_picks.csv"))
-ok("AF pick camera deployments fox/peccary/howler/puma/jaguar", pk$pick_cam_deployments_detecting, c(727, 1280, 7, 1252, 254))
-ok("AF pick iNat records same order", pk$pick_inat_records_2010_2025, c(582, 100, 831, 266, 21))
+ok("AF pick camera deployments fox/peccary/squirrel/puma/jaguar", pk$pick_cam_deps, c(727, 1280, 477, 1252, 254))
+bs <- fread(file.path(F, "af/af_brazilian_squirrel_camera.csv")); ok("Brazilian squirrel deployments / cells / detection days", unlist(bs[, .(deps_detecting, cells_detecting, detection_days)]), c(477, 48, 1411))
+bl <- fread(file.path(F, "af/af_brazilian_squirrel_by_wi_label.csv")); ok("WI labels G. brasiliensis / S. aestuans deployments", bl$deps, c(429, 54))
+hw <- fread(file.path(F, "af/af_cam_species.csv"))[sp == "Alouatta guariba"]; ok("howler camera deployments (replaced)", hw$deps_detecting, 7)
+ok("AF pick iNat records same order", pk$pick_inat_records, c(582, 100, 1842, 266, 21))
 
 ## borrowed
 bd <- fread(file.path(F, "borrowed/borrowed_footprint_densities.csv"))
@@ -47,6 +51,6 @@ ok("harvest states reporting by county bob/coy/squ/fis/deer", hv$states_county, 
 
 ## fit counts
 fc <- fread(file.path(SS, "design/fit_counts_by_species.csv"))
-ok("fit total L48 / AF", fc[, sum(total), by = region]$V1, c(124000, 70200))
-ok("grand total incl. validation + pilot", sum(fc$total) + 541 + 400, 195141)
+ok("fit total L48 / AF", fc[, sum(total), by = region]$V1, c(124000, 75900))
+ok("grand total incl. validation + pilot", sum(fc$total) + 541 + 400, 200841)
 cat(if (NFAIL) sprintf("\n%d FAIL\n", NFAIL) else "\nall checks pass\n"); if (NFAIL) quit(status = 1)
