@@ -111,7 +111,8 @@ tmb_dll <- function(dir = file.path(SS_DIR, "tmb")) {
 
 #' fit the integrated model. obs: list(cam=, inat=, ac=, hv=, ed=) (NULL = stream off).
 #' Returns draws-based summaries of theta (cell trend), Tier B, Tier C and the national abundance-weighted trend.
-fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE) {
+HYPER_K <- 7L
+fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE, fix_log_sigma_u = NULL, hyper_int = FALSE) {
   I <- nrow(inp$cells); T <- length(inp$years); tau <- seq_len(T) - (T + 1) / 2
   X <- design_X(inp$cells)
   e0 <- integer(0); n0 <- numeric(0)
@@ -134,6 +135,7 @@ fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE
   off <- c("log_c", "log_q", "log_qe", "logit_fp")
   if (is.null(cam)) off <- c(off, "logit_r")
   if (is.null(ina)) off <- c(off, "alpha", "b_pop", "gamma_free")
+  if (!is.null(fix_log_sigma_u)) { par$log_sigma_u <- fix_log_sigma_u; off <- c(off, "log_sigma_u") }   # diagnostic only
   map <- lapply(par[off], function(p) factor(rep(NA, length(p)))); names(map) <- off
   t0 <- Sys.time()
   obj <- TMB::MakeADFun(dat, par, random = c("s", "theta", "eps"), map = map, DLL = "stream_model", silent = silent)
@@ -141,22 +143,55 @@ fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE
   t_opt <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   sdr <- TMB::sdreport(obj, getJointPrecision = TRUE)
   t_sd <- as.numeric(difftime(Sys.time(), t0, units = "secs")) - t_opt
-  ## draws from the Laplace joint Gaussian (fixed + random)
-  Qj <- sdr$jointPrecision; mj <- c(sdr$par.fixed, sdr$par.random)[rownames(Qj)]
-  ok_pd <- TRUE
-  L <- tryCatch(Cholesky(forceSymmetric(Qj), perm = TRUE, LDL = FALSE), error = function(e) { ok_pd <<- FALSE; NULL })
-  draws <- NULL
-  if (ok_pd) {
-    Z <- matrix(rnorm(nrow(Qj) * n_draw), nrow(Qj), n_draw)
-    D <- as.matrix(solve(L, solve(L, Z, system = "Lt"), system = "Pt")) + mj
-    nm <- rownames(Qj)
-    th <- D[nm == "theta", , drop = FALSE]
-    lw <- D[nm == "b0", ] + X %*% D[nm == "beta", , drop = FALSE] + D[nm == "s", , drop = FALSE]   # log mean abundance
-    draws <- list(theta = th, logw = lw)
+  fixed <- summary(sdr, "fixed")
+  hyper <- NULL
+  if (hyper_int && is.null(fix_log_sigma_u)) {
+    ## 2026-11-28: integrate over the trend-field scale (INLA-style 1-D grid). The plug-in mode of log_sigma_u is biased
+    ## low when the data barely resolve the field (bobcat: 0.0215 vs a true 0.039), which made cell intervals too narrow;
+    ## with the scale fixed at its true value coverage was nominal (tests/t03_oracle_sigma.R). Refit at 7 grid values,
+    ## weight each by its Laplace marginal (likelihood x priors, as coded in the template), mix the draws.
+    m <- fixed["log_sigma_u", 1]; h <- max(fixed["log_sigma_u", 2], 0.25); z <- seq(-2, 3, length.out = HYPER_K)
+    pts <- m + z * h; nll <- numeric(length(pts)); pars <- vector("list", length(pts)); tb <- to <- ts <- cv <- rep(NA_real_, length(pts))
+    mk <- function(k) { pk <- par; mp <- map; pk$log_sigma_u <- pts[k]; mp$log_sigma_u <- factor(NA)
+      # cold start: a warm start from the main mode made refits ~50x slower (19 min vs 16 s, fisher, 2026-11-29)
+      TMB::MakeADFun(dat, pk, random = c("s", "theta", "eps"), map = mp, DLL = "stream_model", silent = silent) }
+    for (k in seq_along(pts)) {        # keep only the optimum per grid point, so one AD tape is in memory at a time
+      tk <- Sys.time(); ok <- mk(k); tb[k] <- as.numeric(difftime(Sys.time(), tk, units = "secs"))
+      # capped: a normal refit takes ~110 iterations / 150 evaluations; at the low end of the grid the optimiser can
+      # wander for 20x longer (fisher 352 s vs 16 s). A capped nll is an upper bound, so that point is slightly under-weighted.
+      ot <- nlminb(ok$par, ok$fn, ok$gr, control = list(eval.max = 300, iter.max = 200)); cv[k] <- ot$convergence
+      to[k] <- as.numeric(difftime(Sys.time(), tk, units = "secs")) - tb[k]
+      nll[k] <- ot$objective; pars[[k]] <- ot$par; rm(ok); gc(FALSE)
+    }
+    w <- exp(-(nll - min(nll))); w <- w / sum(w)
+    nd <- as.integer(round(w * n_draw)); keep <- which(nd > 0)
+    hyper <- data.table(log_sigma_u = pts, nll = nll, weight = w, n_draws = nd)
+    parts <- lapply(keep, function(k) { tk <- Sys.time(); ok <- mk(k); ok$fn(pars[[k]]); sk <- TMB::sdreport(ok, par.fixed = pars[[k]], getJointPrecision = TRUE)
+      d <- draw_joint(ok, sk, nd[k], X); rm(ok, sk); gc(FALSE); ts[k] <<- as.numeric(difftime(Sys.time(), tk, units = "secs")); d })
+    hyper[, `:=`(t_build = tb, t_opt = to, t_sd = ts, conv = cv)]
+    ok_pd <- all(vapply(parts, function(p) !is.null(p), TRUE))
+    draws <- if (ok_pd) list(theta = do.call(cbind, lapply(parts, `[[`, "theta")), logw = do.call(cbind, lapply(parts, `[[`, "logw"))) else NULL
+  } else {
+    draws <- draw_joint(obj, sdr, n_draw, X); ok_pd <- !is.null(draws)
   }
+  t_all <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   list(opt = opt, sdr = sdr, conv = opt$convergence, pdHess = sdr$pdHess, ok_pd = ok_pd, draws = draws,
-       t_opt = t_opt, t_sd = t_sd, Nmax = Nmax, n_cam = nrow(cam), n_inat = nrow(ina),
-       fixed = summary(sdr, "fixed"))
+       t_opt = t_opt, t_sd = t_sd, t_all = t_all, Nmax = Nmax, n_cam = nrow(cam), n_inat = nrow(ina), fixed = fixed, hyper = hyper)
+}
+
+#' draws from the Laplace joint Gaussian (fixed + random) of one fitted object
+#' 2026-11-28 FIX: the joint precision's row names repeat (one "theta" per cell), so indexing the mode by NAME returned
+#' the first cell's value for every cell. Use the full best vector by POSITION, asserting the order.
+draw_joint <- function(obj, sdr, n, X) {
+  Qj <- sdr$jointPrecision; mj <- obj$env$last.par.best
+  stopifnot(length(mj) == nrow(Qj), identical(unname(names(mj)), unname(rownames(Qj))))
+  L <- tryCatch(Cholesky(forceSymmetric(Qj), perm = TRUE, LDL = FALSE), error = function(e) NULL)
+  if (is.null(L)) return(NULL)
+  Z <- matrix(rnorm(nrow(Qj) * n), nrow(Qj), n)
+  D <- as.matrix(solve(L, solve(L, Z, system = "Lt"), system = "Pt")) + mj
+  nm <- rownames(Qj)
+  list(theta = D[nm == "theta", , drop = FALSE],
+       logw = D[nm == "b0", ] + X %*% D[nm == "beta", , drop = FALSE] + D[nm == "s", , drop = FALSE])   # log mean abundance
 }
 
 #' summarise draws: cell (Tier A), Tier B (cell100), Tier C (l2code), national; abundance-weighted means of theta

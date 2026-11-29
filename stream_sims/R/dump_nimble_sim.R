@@ -21,6 +21,10 @@ k_stop <- which(grepl(stop_at, txt))[1]; stopifnot(is.finite(k_stop))
 args <- as.character(rid)                    # the drivers read args[1]
 for (k in seq_len(k_stop - 1)) if (!grepl("^args *<-", txt[k])) eval(ex[[k]], envir = globalenv())
 row_id <- rid
+# function definitions that sit after the stop line (01l defines cut_inat_window there): evaluate every top-level
+# `name <- function(...)` of the driver, which runs nothing
+for (k in seq_along(ex)) { e <- ex[[k]]
+  if (is.call(e) && identical(e[[1]], as.name("<-")) && is.call(e[[3]]) && identical(e[[3]][[1]], as.name("function"))) eval(e, envir = globalenv()) }
 
 if (DRIVER == "tier1") {
   BLOCK <- Sys.getenv("TIER1_BLOCK", "RW")

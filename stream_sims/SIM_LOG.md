@@ -297,3 +297,22 @@ simulation and is never used as a name here.
   - year_beta and year_var are flat in the mirror. Their NIMBLE prior N(0, σ), σ ~ U(0, 2), has a marginal density
     that is unbounded at 0 and unusable in a mode-based fit.
 - **2138626, recovery.** Bobcat, camera + iNat, 5 scenarios × 100 replicates.
+
+## 2026-11-29 — Stage 2 recovery: two fixes and a variant
+- **Bug (fixed): posterior draws centred on one cell.** The TMB joint precision repeats parameter names (one `theta` per
+  cell), so taking the mode by name gave every cell the first cell's value. Draws now use `last.par.best` by position,
+  with an order check (`draw_joint()` in `R/sim_core.R`). First bobcat array 2138626 was cancelled: part of it started
+  before the fix reached Hazel, and 5 tasks ran out of memory at 12G.
+- **Under-coverage after the fix.** Local test, fisher, 20 fits: 95% coverage of 85% (Tier A), 87% (Tier B), 86% (Tier C) and 90% (national).
+  - The misses cluster in whole fits: when the national trend misses by 3–5 %/yr, every cell misses with it.
+  - Bobcat, one fit: the estimated scale of the trend field was 0.0215, against 0.039 implied by the true field. With
+    the scale fixed at the truth, coverage was 96% (Tier A) and 96% (Tier B) (`tests/t03_oracle_sigma.R`).
+- **Variant: integrate over the trend-field scale** (`hyper_int = TRUE`, env `HYPER=1`). The fit is repeated at 7
+  values of log σ_u (mode − 2 to + 3 SE, minimum SE 0.25). Each value is weighted by its Laplace marginal likelihood
+  and the draws are mixed.
+  - Local test, fisher, 20 fits: 88% (Tier A), 89% (Tier B), 87% (Tier C) and 95% (national).
+  - Cost: about 8 times a plain fit.
+  - Implementation changes: cold starts, because a warm start made refits about 50 times slower; refits capped at 200
+    iterations and 300 evaluations, because one low-σ refit ran 352 s against 16 s; one AD tape held in memory at a time.
+- **Next:** 100 replicates × 5 scenarios, plain and integrated, for bobcat and fisher on Hazel. The submission is
+  waiting on Hazel re-authentication.
