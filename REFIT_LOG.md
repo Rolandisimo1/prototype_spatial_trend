@@ -410,3 +410,9 @@ Seconds per iteration, measured from the smoke runs:
 - The 20,000-iteration array covers the 320 rows in `camanch_rows_it20k.txt`.
 - **Output dirs, all new:** `tier1_out_v3_{RW,VOL,SMALL}`, `camanch_out_v3_900w5` and `camanch_out_v3_900w5_it20k`.
 - **Pilot status:** 84 of 192 chains have COMPLETED, with no failures. That covers all of moose a/b/c/camonly and the camonly runs for deer, coyote and chipmunk. The other 108 chains are running.
+
+## 2026-11-28 check-in
+- Pilot: 109/192 chains COMPLETED, 83 running, 0 failed.
+- Tier 1 RW 2126425: 230 tasks COMPLETED, 10 TIMEOUT at 9 h (tasks 185,188,199,200,206,210,214,215,223,234). Each timeout finished 7 of its 8 rows; the missing rows are 1480,1504,1592,1600,1648,1680,1712,1720,1784,1872, all range 300 / 9,000 cameras / 20,000 iNat records. 1,910 of 1,920 RW rows were written.
+- Refill: job 2137820 resubmits those 10 tasks (K=8, 5 h, 10G). The driver skips the rows already written, so only the 10 missing rows run. Same output dir; nothing is overwritten. Recorded in sims_v3_submitted.txt.
+- Other arrays: RW900 60 running; VOL 74 done, 98 running; SMALL 32 done, 8 running; camanch c1k 40/40 done; c3k 2 done, rest running or queued; VOL25k, c9k and it20k still pending. No failures.
