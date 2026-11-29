@@ -30,6 +30,10 @@ ncol_y <- ncol(y); if (ncol(yd) < ncol_y) yd <- cbind(yd, matrix(0, nrow(yd), nc
 yi <- dmp$y_inat; use <- matrix(0, nrow(yi), ncol(yi))
 for (t in seq_len(k$nyear)) { g <- k$inat_cells_by_year[seq_len(k$n_cells_year[t]), t]; use[g, t] <- 1 }
 use[is.na(yi)] <- 0; yi[is.na(yi)] <- 0
+# zero-effort cell-years have mean 0 (a certain zero in NIMBLE, contributing log 1); the NB with mean 0 is NaN in TMB
+z0 <- use == 1 & dmp$inat_effort == 0
+if (any(yi[z0] > 0)) stop(sum(yi[z0] > 0), " zero-effort cell-years have records")
+use[z0] <- 0
 er <- if (regional) as.integer(k$ecoregion_of_cell100) else rep(1L, n100)
 nreg <- if (regional) as.integer(k$nregion) else 1L
 P <- as.integer(k$numOccCovars)
