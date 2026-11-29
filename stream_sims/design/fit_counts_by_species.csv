@@ -1,0 +1,11 @@
+region,species,streams,combos_actual,sim1_actual,sim1_parity,breakeven,sim2_settings,sim2,total
+L48,coyote,5,30,15000,2000,3800,66,13200,34000
+L48,white-tailed_deer,4,14,7000,1500,2600,60,12000,23100
+L48,eastern_gray_squirrel,4,14,7000,1500,2600,48,9600,20700
+L48,bobcat,4,14,7000,1500,2600,60,12000,23100
+L48,fisher,4,14,7000,1500,2600,60,12000,23100
+AF,Cerdocyon thous,3,6,3000,1000,1400,42,8400,13800
+AF,Dicotyles tajacu,3,6,3000,1000,1400,42,8400,13800
+AF,Alouatta guariba,3,6,3000,1000,1400,48,9600,15000
+AF,Puma concolor,3,6,3000,1000,1400,42,8400,13800
+AF,Panthera onca,3,6,3000,1000,1400,42,8400,13800

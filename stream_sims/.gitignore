@@ -1,0 +1,6 @@
+# The GitHub repo is public. Footprint tables carry deployment locations, embargoed-project counts and downloaded
+# station lists, so they stay local. Notes, scripts and design tables are committed.
+footprints/**/*.csv
+footprints/**/*.gpkg
+footprints/**/dl/
+!footprints/**/*NOTES.md

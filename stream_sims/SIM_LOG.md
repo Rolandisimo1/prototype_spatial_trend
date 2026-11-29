@@ -1,0 +1,165 @@
+# stream_sims — SIM_LOG
+
+What each data stream adds to trend detection, and how much bias each tier (Tier A/B/C) can absorb.
+Spec: `../../PROMPT_claude_code_stream_value_simulations.md` (Roland, 2026-11-28). "Tier 1" is the separate global-power
+simulation and is never used as a name here.
+
+## 2026-11-28 — Stage 1 set-up
+
+- **Branch and folders.** Git branch `stream-sims`, made from `main` (55600a9) as a worktree of the
+  prototype_spatial_trend repo at `data_integration_arielle/stream_sims_wt/`. The project lives in `stream_sims_wt/stream_sims/`.
+  A worktree keeps `refit-covariates-v3` checked out and untouched in the main folder. On Hazel the project goes in
+  `~/isdm/stream_sims/`; jobs read and write under `/share/rwkays/rwkays/stream_sims/`.
+- **Hazel limits.** Normal QOS, at most 200 concurrent jobs, while the v3 pilot runs. Hazel's normal QOS caps a user at
+  1,000 submitted jobs and 1,024 CPUs, so the 200 cap is ours, enforced with `%N` array throttles.
+- **TMB is available** in the rsstu `HPC/conda_envs/plotting_env` (TMB, RcppEigen, Matrix, sf, terra). It is not in
+  `nimble_env`. Stage 2 uses `plotting_env`.
+- **Lower-48 grid.** The fleet grid50: 3,322 cells, EPSG:5070, 50 km, top-left corner (-2925000, 3260000). Cell IDs and
+  centroids come from the fleet34 iNat grid (`footprints/l48/inat_grids/`), which carries x50/y50.
+  Tier B units are the fleet `cell100` (2×2 cell50). Tier C units are EPA/CEC Level II ecoregions (downloaded 2026-11-28 to
+  `geospatialdata/epa_na_ecoregions_level2/`), assigned to each cell50 by its centroid, or by the nearest polygon for
+  coastal centroids.
+- **Ranges.** The fleet34 union masks (`in_union`) for the five lower-48 species, from
+  `output/inat_grids_union_fleet34/<sp>_union_cells.csv`. This is the mask the fleet fits use.
+- **10-yr window: 2016–2025.**
+
+## Footprints, lower 48 (Actual anchor) — `R/s1_footprint_l48.R`, `R/s1_units_l48.R`
+
+- **Cameras.**
+  - The fleet deployments: `raw_cam_data/combined_deployments_all.csv`, the 2025-08-23 build.
+  - Plus open Wildlife Insights deployments in the L48 grid from the WI export reconstruction.
+    Of 165,542 WI deployments that fall in the grid:
+    - 60,345 are dropped as embargoed;
+    - 21,611 are dropped because their project is already in the fleet file. The fleet carries Snapshot USA 2019–2020 by
+      name and some WI projects as `NS_<id>`; both are matched.
+    - 3,305 are dropped for QC flags.
+    - 86,726 are kept.
+  - Year comes from the deployment start date.
+- **Snapshot USA parity anchor: 2,099 sites per year,** the mean of 2019–2025.
+  - 2019–2023 come from the data-release csv. The file is named 2019-24, but its 2024 rows are a single mislabelled 2023
+    site.
+  - 2024–2025 come from the WI projects "Snapshot USA 2024/2025".
+  - WI holds only part of 2019–2020 (1,024 and 1,172 sites, against 1,464 and 1,441 in the release), so WI was not used
+    for those years.
+- **iNat.** The fleet34 iNat grid: records per species and the total mammal records ("effort") per cell50-year.
+- Camera sites per year in the lower 48: 2,577 in 2016, rising to 10,012 in 2025. Cells with cameras: 196, rising to 651.
+- All-mammal iNat records per year: 23,518, rising to 304,573.
+
+| species | Tier A cells | Tier B cell100 | Tier C L2 units | L2 units ≥10 cells | camera cells/yr | iNat records/yr |
+|---|---|---|---|---|---|---|
+| coyote | 3,305 | 888 | 21 | 20 | 366 | 5,799 |
+| white-tailed deer | 2,860 | 786 | 20 | 19 | 260 | 18,516 |
+| eastern gray squirrel | 1,710 | 496 | 17 | 15 | 192 | 18,181 |
+| bobcat | 3,184 | 869 | 21 | 20 | 357 | 1,778 |
+| fisher | 445 | 144 | 13 | 6 | 74 | 147 |
+
+## Footprints, Atlantic Forest — `footprints/af/` (subagent; numbers spot-checked and all re-derived in `R/s1_check.R`)
+
+- **Boundary.** The IBGE biome Mata Atlântica, Brazil only: 1,106,843 km².
+  - The wider Olson definition adds about 9% of area in Paraguay and Argentina, but only 508 WI deployments against 5,962,
+    so it was not used.
+  - Tier C units are the 14 Olson 2001 ecoregions; 5 of them hold 86% of the area.
+- **Grid.** ESRI:102033 (South America Albers equal-area), 50 km, **461 cells**. A cell is kept if the AF covers ≥50% of
+  it, or ≥50% of its Brazilian land; the second rule keeps 21 coastal and border cells.
+- **Brazilian WI count.** `country_code=='BRA'` gives 5,826. Assigning country from coordinates gives 19,738. Roland's
+  17,978 is the QC-passed `country_from_coordinates` count in `cleaning_outputs/wi_deployments_cleaned.csv.gz`, reproduced
+  exactly.
+- **AF cameras.**
+  - 6,836 valid deployments. 2016–2021 had 5–152 a year in 3–13 cells; 2022–2025 had 711–2,058 a year in 41–76 cells.
+  - No cell has cameras in all 10 years.
+  - **77% of the valid AF deployments are embargoed**, and nearly all of 2024–2025. Non-embargoed deployments number 246 in
+    2024 and 372 in 2025. This is OPEN QUESTION Q1.
+- **AF iNat.**
+  - Mammal records per year: 671 in 2016, rising to 7,593 in 2024. Cells with records: 142, rising to 320.
+  - The global file ends in May 2025, so 2025 holds only 487 records. DECISION: 2025 effort per cell is set to the 2024
+    value × the 2023→2024 growth ratio.
+  - 18% of records have obscured coordinates.
+- **Picks** (`af_species_picks.csv`, reasons in `AF_FOOTPRINT_NOTES.md`). Counts are camera deployments detecting / iNat
+  records, 2010–2025:
+  - generalist: *Cerdocyon thous* (727 / 582);
+  - ungulate: *Dicotyles tajacu* (1,280 / 100);
+  - vocal arboreal: *Alouatta guariba* (7 / 831);
+  - wide-ranging carnivore: *Puma concolor* (1,252 / 266);
+  - low density: *Panthera onca* (254 / 21, 16 cells).
+  - Synonyms merged: Pecari→Dicotyles, Mazama gouazoubira→Subulo, A. clamitans→A. guariba, and WI "M. americana" in the
+    AF→M. rufa.
+  - No AF species is strong in both streams.
+  - Ranges come from the IUCN polygons in `geospatialdata/mammalranges/data_0.shp`. AF cells in range: fox 461, peccary 454,
+    howler 363, puma 461, jaguar 74.
+
+## Footprints, borrowed streams — `footprints/borrowed/` (subagent, accessed 2026-11-28)
+
+- **Acoustics: BirdWeather fixed stations with a detection in the last 12 months.**
+  - L48: 10,872 stations, 3.5 per 50 km cell, in 42% of cells.
+  - Brazil: 73. Atlantic Forest: 58, 0.13 per cell.
+  - The network is young: 58 stations active in 2021, 7,666 in 2025.
+  - DECISION: the Actual anchor uses the real station layout and its growth by year. In the AF that is effectively no
+    network, so the AF acoustic value shows only at the Parity anchor and in the break-even sweep.
+- **eDNA frame.**
+  - USGS NWIS active surface-water sites: 15,464 in the L48 (79% of cells). NEON aquatic sites: 29 (too sparse alone).
+  - ANA operating river stations: 10,840 in Brazil, 5,081 in the AF (98% of cells). The inventory downloads without a login
+    from HidroInventario. DECISION: use the ANA network itself, so no L48-density fallback is needed.
+  - DECISION: one eDNA sample per site per year at the Actual anchor. Detection probability = 1 − (1 − fp)·exp(−q·λ), with
+    fp = 0.02.
+- **Harvest: states reporting by county, and counties.**
+  - deer: 23 states, about 1,750 counties;
+  - bobcat: 13 states, up to 975 counties;
+  - coyote: 4 states, about 170 counties;
+  - fisher: 2 states (MN, NY), up to 149 counties;
+  - gray squirrel: 0 states.
+  - About a third of the harvest rows rest on low-confidence sources; each row carries a confidence tag.
+  - DECISION: harvest is simulated only on the counties that report by county. Gray squirrel is excluded from harvest.
+
+## Applicability matrix — `design/applicability_matrix.csv` (reason for every cell)
+
+| species | camera | iNat | acoustic | harvest | eDNA |
+|---|---|---|---|---|---|
+| coyote | Y | Y | Y | Y (170 counties) | Y |
+| white-tailed deer | Y | Y | N | Y | Y |
+| eastern gray squirrel | Y | Y | Y (classifier coverage unverified) | N (no county reports) | Y |
+| bobcat | Y | Y | N | Y | Y |
+| fisher | Y | Y | N | Y (MN, NY) | Y |
+| *Cerdocyon thous* | Y | Y | N | N (hunting illegal, Lei 5.197/1967) | Y |
+| *Dicotyles tajacu* | Y | Y | N | N | Y |
+| *Alouatta guariba* | Y (near blind: 7 deployments) | Y | Y | N | N (rarely comes to ground water) |
+| *Puma concolor* | Y | Y | N | N | Y |
+| *Panthera onca* | Y | Y | N | N | Y |
+
+- I could not fetch the BirdNET label list (the GitHub path has moved). Acoustics assumes a working classifier for coyote,
+  gray squirrel and howler, and the report will say so.
+
+## Truth and estimation decisions (Stage 1)
+
+- **Covariate signs.** Only bobcat has a v3 single-stream GLM (`covariates_v3/bobcat_v3_camera_glm_coefficients.csv`).
+  DECISION: fit the same camera GLM recipe for the other four L48 species in Stage 3. For the AF, fit a camera GLM per
+  species on the rebuilt global covariates. For the howler, which has almost no camera data, fit an iNat GLM with the
+  effort offset.
+- **Species reporting rate (iNat) and camera r.** Calibrated so that expected species records and naive detection match
+  the real totals for each species, region and year.
+- **Combinations.** iNat alone has no unbiased stream, so its trend is not identified. It is listed as such and not fitted
+  (30 estimable combinations for coyote, 14 for 4-stream species, 6 for AF species).
+- **Fisher Tier C.** Reported only for the 6 Level II units with ≥10 range cells. The other 7 are listed as too small.
+- **Detected.** The one-sided 95% interval excludes 0 in the true direction. Power is computed from cells pooled by true
+  trend across replicates within a scenario.
+
+## Fit-count estimate — `R/s1_fit_counts.R`, `design/fit_counts_by_species.csv`
+
+- **Assumptions.**
+  - 5 scenarios: a random species mean, plus −3, −3.5, 0 and +3 %/yr. 100 replicates.
+  - Break-even: 6 volumes per added stream plus a reference fit, at −3%/yr and 0 only.
+  - Sim 2: 6 magnitudes per bias, linear and step forms (classifier: step only), at 0 and −3%/yr, fitted on the baseline
+    plus the biased stream.
+
+| | Sim 1 Actual | Sim 1 Parity | break-even | Sim 2 | total |
+|---|---|---|---|---|---|
+| L48 | 43,000 | 8,000 | 14,200 | 58,800 | 124,000 |
+| AF | 15,000 | 5,000 | 7,000 | 43,200 | 70,200 |
+
+- Adding Stage 2 validation (541 fits) and the Stage 3 pilot (400 fits) gives **195,141 fits**.
+- Cost: 3,252 / 9,757 / 32,524 core-hours at 1 / 3 / 10 minutes per fit. That is 16 / 49 / 163 h of wall time at 200
+  concurrent jobs. The real per-fit time comes from Stage 2.
+
+## Git
+
+- `.gitignore` keeps the footprint csv/gpkg files local, because the repo is public. They contain deployment locations
+  and embargoed-project counts. Scripts, notes, the design tables and this log are committed.
