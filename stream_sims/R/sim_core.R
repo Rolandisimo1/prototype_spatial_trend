@@ -1,0 +1,176 @@
+# =============================================================================
+# sim_core.R -- truth, observation and fitting functions for stream_sims (Tier A/B/C project).
+# Source this file; it defines functions only.
+#
+# Truth (SIM_LOG 2026-11-28; Roland's rulings Q4):
+#   log lambda[i,t] = b0 + X[i,] beta + s[i] + theta[i] * tau[t] + eps[i,t],  tau = year - 5.5 (t = 1..10)
+#   s      : proper CAR (rho 0.99) on the queen adjacency, rescaled to SD SPATIAL_SD (1.0)
+#   theta  : mu + u, u = proper CAR (rho 0.99) rescaled to SD log(1.02) and centred (cells diverge around the mean)
+#   eps    : iid N(0, 0.1)
+#   mu     : log(1 + pct/100); scenario "random" draws pct ~ U(-10, 10), the fixed scenarios use -3, -3.5, 0, +3
+#   beta   : v3 camera GLM coefficients (bobcat file) for the species, on the pooled z-scores in inputs$cells
+#   b0, r  : solved so the real fleet camera moments (design/cam_moments_l48.csv) are matched exactly at the
+#            species' camera layout (closed forms of the RN model, below)
+# Observation (Sim 1, unbiased):
+#   camera  N ~ Pois(lambda), detection nights ~ Bin(K, 1 - (1 - r)^N)
+#   iNat    Pois(lambda * E * pop * exp(alpha)), pop = exp(log_pop) (log1p people per km2, 50 km mean);
+#           alpha calibrated so expected records equal the species' real records over the 10 years
+# =============================================================================
+suppressPackageStartupMessages({ library(data.table); library(Matrix) })
+
+SPATIAL_SD <- 1.0; TREND_SD <- log(1.02); EPS_SD <- 0.1; CAR_RHO <- 0.99
+SCEN_PCT <- c(m3 = -3, m3p5 = -3.5, zero = 0, p3 = 3)
+
+#' adjacency list -> sparse W, and the near-ICAR structure used by the TMB model
+adj_W <- function(adj) {
+  I <- length(adj); ii <- rep(seq_len(I), lengths(adj))
+  sparseMatrix(i = ii, j = unlist(adj), x = 1, dims = c(I, I))
+}
+nicar_Q <- function(adj, delta = 0.01) {
+  W <- adj_W(adj); d <- rowSums(W)
+  Q <- Diagonal(x = ifelse(d > 0, d + delta, 1)) - W
+  as(as(Q, "generalMatrix"), "TsparseMatrix")
+}
+#' draw from a proper CAR, rescaled to empirical SD `sd` (and centred if centre = TRUE)
+car_draw <- function(adj, sd, rho = CAR_RHO, centre = TRUE) {
+  W <- adj_W(adj); d <- rowSums(W)
+  Q <- Diagonal(x = ifelse(d > 0, d, 1)) - rho * W
+  L <- Cholesky(as(Q, "symmetricMatrix"), perm = TRUE, LDL = FALSE)
+  z <- rnorm(nrow(Q))
+  x <- as.numeric(solve(L, solve(L, z, system = "Lt"), system = "Pt"))
+  if (centre) x <- x - mean(x)
+  x / sd(x) * sd
+}
+
+#' design matrix of the 15 v3 GLM terms (12 main effects, log_pop_sq, two interactions), shared by truth and fit
+GLM_MAIN <- c("log_pop", "ag", "deciduous", "evergreen", "mixed", "rugged", "MWMT", "MCMT", "CWD", "log_dist_water", "wetland", "pa_strict")
+design_X <- function(cells) {
+  z <- function(v) cells[[paste0("z_", v)]]; zp <- z("log_pop")
+  X <- sapply(GLM_MAIN, z)
+  cbind(X, log_pop_sq = (zp - mean(zp))^2, `log_dist_water:CWD` = z("log_dist_water") * z("CWD"),
+        `forest_total:MWMT` = z("forest_total") * z("MWMT"))
+}
+GLM_TERMS <- c(GLM_MAIN, "log_pop_sq", "log_dist_water:CWD", "forest_total:MWMT")
+glm_beta <- function(glm) { cf <- setNames(glm$coef, glm$term); stopifnot(all(GLM_TERMS %in% names(cf))); cf[GLM_TERMS] }
+glm_eta <- function(cells, glm) as.numeric(design_X(cells) %*% glm_beta(glm))
+
+#' solve b0 and r so the RN model reproduces m1 (share of site-years detecting) and m2 (detection nights per night)
+#' eta_s: covariate + spatial part at each camera site-year (without b0); K_s: nights
+calib_rn <- function(eta_s, K_s, m1, m2) {
+  f <- function(p) {
+    lam <- exp(p[1] + eta_s); r <- plogis(p[2])
+    c(mean(1 - exp(-lam * (1 - (1 - r)^K_s))) - m1, sum(K_s * (1 - exp(-lam * r))) / sum(K_s) - m2)
+  }
+  o <- optim(c(0, qlogis(0.05)), function(p) sum((f(p) / c(m1, m2))^2), method = "Nelder-Mead",
+             control = list(reltol = 1e-14, maxit = 5000))
+  o <- optim(o$par, function(p) sum((f(p) / c(m1, m2))^2), method = "BFGS", control = list(reltol = 1e-16))
+  stopifnot(max(abs(f(o$par) / c(m1, m2))) < 1e-4)
+  list(b0 = o$par[1], r = plogis(o$par[2]))
+}
+
+#' one truth replicate. scen: "random" or a name of SCEN_PCT. cam: the camera site-year table to calibrate on.
+make_truth <- function(inp, scen, mom, cam = inp$cam) {
+  I <- nrow(inp$cells); T <- length(inp$years); tau <- seq_len(T) - (T + 1) / 2
+  pct <- if (scen == "random") runif(1, -10, 10) else SCEN_PCT[[scen]]
+  mu <- log(1 + pct / 100)
+  eta_x <- glm_eta(inp$cells, inp$glm)
+  s <- car_draw(inp$adj, SPATIAL_SD, centre = TRUE)
+  u <- car_draw(inp$adj, TREND_SD, centre = TRUE)
+  theta <- mu + u
+  eps <- matrix(rnorm(I * T, 0, EPS_SD), I, T)
+  base <- eta_x + s
+  eta_cam <- base[cam$i] + theta[cam$i] * tau[cam$t] + eps[cbind(cam$i, cam$t)]
+  cb <- calib_rn(eta_cam, cam$nights, mom$m1, mom$m2)
+  loglam <- cb$b0 + base + outer(theta, tau) + eps
+  # RN truncation for the fit: covers the largest camera-site abundance with P(N > Nmax) < 1e-8
+  Nmax <- as.integer(max(10, qpois(1 - 1e-8, max(exp(loglam[cbind(cam$i, cam$t)])))))
+  list(scen = scen, pct = pct, mu = mu, b0 = cb$b0, r = cb$r, Nmax = Nmax, eta_x = eta_x, s = s, theta = theta, eps = eps,
+       tau = tau, loglam = loglam)
+}
+
+sim_camera <- function(tr, cam) {
+  lam <- exp(tr$loglam[cbind(cam$i, cam$t)])
+  N <- rpois(length(lam), lam)
+  y <- rbinom(length(lam), cam$nights, 1 - (1 - tr$r)^N)
+  data.table(i = cam$i, t = cam$t, K = cam$nights, y = y, N = N)
+}
+sim_inat <- function(tr, inp, b_pop = 1) {
+  # literal "lambda x human population": multiplier (1 + people/km2)^b_pop = exp(b_pop * log_pop), b_pop = 1
+  E <- inp$inat_E; keep <- which(E > 0, arr.ind = TRUE)
+  rel <- exp(tr$loglam[keep] + log(E[keep]) + b_pop * inp$cells$log_pop[keep[, 1]])
+  alpha <- log(sum(inp$inat_obs) / sum(rel))
+  data.table(i = keep[, 1], t = keep[, 2], logE = log(E[keep]), y = rpois(length(rel), rel * exp(alpha)), alpha_true = alpha)
+}
+
+## ---------------------------------------------------------------------------- fitting
+tmb_dll <- function(dir = file.path(SS_DIR, "tmb")) {
+  cpp <- file.path(dir, "stream_model.cpp"); lib <- TMB::dynlib(file.path(dir, "stream_model"))   # adds the extension
+  if (!file.exists(lib) || file.mtime(cpp) > file.mtime(lib)) TMB::compile(cpp, flags = "-O2", framework = "TMBad")
+  dyn.load(lib); invisible("stream_model")
+}
+
+#' fit the integrated model. obs: list(cam=, inat=, ac=, hv=, ed=) (NULL = stream off).
+#' Returns draws-based summaries of theta (cell trend), Tier B, Tier C and the national abundance-weighted trend.
+fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE) {
+  I <- nrow(inp$cells); T <- length(inp$years); tau <- seq_len(T) - (T + 1) / 2
+  X <- design_X(inp$cells)
+  e0 <- integer(0); n0 <- numeric(0)
+  A0 <- as(sparseMatrix(i = 1, j = 1, x = 0, dims = c(1, I)), "TsparseMatrix")
+  cam <- obs$cam; ina <- obs$inat
+  if (is.null(Nmax)) stop("Nmax (RN truncation) must be given")
+  dat <- list(I = I, T = T, tau_t = tau, X = X, Q = nicar_Q(inp$adj),
+              use_cam = as.integer(!is.null(cam)), use_inat = as.integer(!is.null(ina)), use_ac = 0L, use_hv = 0L, use_ed = 0L,
+              cam_i = if (is.null(cam)) e0 else cam$i - 1L, cam_t = if (is.null(cam)) e0 else cam$t - 1L,
+              cam_K = if (is.null(cam)) n0 else as.numeric(cam$K), cam_y = if (is.null(cam)) n0 else as.numeric(cam$y), Nmax = as.integer(Nmax),
+              in_i = if (is.null(ina)) e0 else ina$i - 1L, in_t = if (is.null(ina)) e0 else ina$t - 1L,
+              in_y = if (is.null(ina)) n0 else as.numeric(ina$y), in_logE = if (is.null(ina)) n0 else ina$logE,
+              logpop = inp$cells$z_log_pop,
+              ac_i = e0, ac_t = e0, ac_K = n0, ac_y = n0,
+              hv_c = e0, hv_t = e0, hv_y = n0, hv_logoff = n0, A = A0,
+              ed_i = e0, ed_t = e0, ed_y = n0)
+  par <- list(b0 = 0, beta = rep(0, ncol(X)), mu = 0, log_sigma_s = 0, log_sigma_u = log(0.02), log_sigma_eps = log(0.1),
+              s = rep(0, I), theta = rep(0, I), eps = matrix(0, I, T), logit_r = qlogis(0.02),
+              alpha = 0, b_pop = 0, gamma_free = rep(0, T - 1), log_c = 0, log_q = 0, log_qe = 0, logit_fp = qlogis(0.02))
+  off <- c("log_c", "log_q", "log_qe", "logit_fp")
+  if (is.null(cam)) off <- c(off, "logit_r")
+  if (is.null(ina)) off <- c(off, "alpha", "b_pop", "gamma_free")
+  map <- lapply(par[off], function(p) factor(rep(NA, length(p)))); names(map) <- off
+  t0 <- Sys.time()
+  obj <- TMB::MakeADFun(dat, par, random = c("s", "theta", "eps"), map = map, DLL = "stream_model", silent = silent)
+  opt <- nlminb(obj$par, obj$fn, obj$gr, control = list(eval.max = 2000, iter.max = 1000))
+  t_opt <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+  sdr <- TMB::sdreport(obj, getJointPrecision = TRUE)
+  t_sd <- as.numeric(difftime(Sys.time(), t0, units = "secs")) - t_opt
+  ## draws from the Laplace joint Gaussian (fixed + random)
+  Qj <- sdr$jointPrecision; mj <- c(sdr$par.fixed, sdr$par.random)[rownames(Qj)]
+  ok_pd <- TRUE
+  L <- tryCatch(Cholesky(forceSymmetric(Qj), perm = TRUE, LDL = FALSE), error = function(e) { ok_pd <<- FALSE; NULL })
+  draws <- NULL
+  if (ok_pd) {
+    Z <- matrix(rnorm(nrow(Qj) * n_draw), nrow(Qj), n_draw)
+    D <- as.matrix(solve(L, solve(L, Z, system = "Lt"), system = "Pt")) + mj
+    nm <- rownames(Qj)
+    th <- D[nm == "theta", , drop = FALSE]
+    lw <- D[nm == "b0", ] + X %*% D[nm == "beta", , drop = FALSE] + D[nm == "s", , drop = FALSE]   # log mean abundance
+    draws <- list(theta = th, logw = lw)
+  }
+  list(opt = opt, sdr = sdr, conv = opt$convergence, pdHess = sdr$pdHess, ok_pd = ok_pd, draws = draws,
+       t_opt = t_opt, t_sd = t_sd, Nmax = Nmax, n_cam = nrow(cam), n_inat = nrow(ina),
+       fixed = summary(sdr, "fixed"))
+}
+
+#' summarise draws: cell (Tier A), Tier B (cell100), Tier C (l2code), national; abundance-weighted means of theta
+summarise_draws <- function(fit, inp, tr) {
+  th <- fit$draws$theta; w <- exp(fit$draws$logw - matrixStats_colmax(fit$draws$logw))
+  ug <- function(g) {
+    lv <- sort(unique(g)); G <- sparseMatrix(i = match(g, lv), j = seq_along(g), x = 1)
+    num <- as.matrix(G %*% (w * th)); den <- as.matrix(G %*% w); est <- num / den
+    wt_true <- exp(tr$eta_x + tr$s); true <- as.numeric(G %*% (wt_true * tr$theta)) / as.numeric(G %*% wt_true)
+    data.table(unit = lv, true = true, mean = rowMeans(est), sd = apply(est, 1, sd),
+               q05 = apply(est, 1, quantile, 0.05), q95 = apply(est, 1, quantile, 0.95),
+               q025 = apply(est, 1, quantile, 0.025), q975 = apply(est, 1, quantile, 0.975),
+               n_cells = as.numeric(rowSums(G)))
+  }
+  list(A = ug(inp$cells$cell50), B = ug(inp$cells$cell100), C = ug(inp$cells$l2code), N = ug(rep(1L, nrow(inp$cells))))
+}
+matrixStats_colmax <- function(m) matrix(apply(m, 2, max), nrow(m), ncol(m), byrow = TRUE)

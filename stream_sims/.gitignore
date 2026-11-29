@@ -5,3 +5,5 @@ footprints/**/*.gpkg
 footprints/**/dl/
 !footprints/**/*NOTES.md
 inputs/
+tmb/*.o
+tmb/*.so

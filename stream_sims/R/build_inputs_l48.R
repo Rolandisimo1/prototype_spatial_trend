@@ -48,7 +48,7 @@ for (sp in spp) {
   u <- fread(file.path(FP, "union_cells", paste0(sp, "_union_cells.csv")))
   cells <- merge(grid[cell50 %in% u$cell50[u$in_union]], units, by = "cell50")
   cells <- merge(cells, cov50, by = c("col", "row"), all.x = TRUE)
-  zc <- grep("^z_", names(cells), value = TRUE)
+  zc <- c(grep("^z_", names(cells), value = TRUE), names(tr))   # z-scores AND the raw transformed covariates
   nna <- cells[, sum(!complete.cases(.SD)), .SDcols = zc]
   if (nna) {                                     # coastal cells with no land 5 km cell centre: fill with the range mean
     cat(sp, ": filling", nna, "cells with missing covariates by the range mean\n")

@@ -217,3 +217,83 @@ simulation and is never used as a name here.
   - Fit count: AF 75,900, grand total **200,841**. The squirrel has 4 streams, against 3 for the howler.
   - The howler line in the applicability matrix is removed. The Q5 ruling ("keep the howler, report that its baseline
     fails") no longer applies.
+
+## 2026-11-28 — Stage 2 build (TMB validation)
+
+### Inputs (`R/build_inputs_l48.R` → `inputs/<sp>_l48.rds`, local and on Hazel `~/isdm/stream_sims/inputs/`)
+- **Covariates.** The v3 5 km bands are transformed as in `v3_covariate_functions.R`, then averaged over land 5 km cells
+  to 50 km. They are z-scored with the pooled mean and SD of the v3 bobcat camera GLM, so its coefficients apply.
+  1–7 coastal cells per species with no land 5 km cell are filled with the range mean. A first build filled only the
+  z-scores and left raw `log_pop` NA; that was fixed and rebuilt.
+- **Adjacency and camera site-years.** Queen adjacency among range cells. Camera site-years pool deployments at the same
+  site in the same year, with nights summed and capped at 365. Coyote has 86,988 site-years (62,351 public); fisher has
+  16,508 (11,304).
+- **Updated L48 footprint, all deployments** (camera cells/yr and sites/yr, 2016–2025 means):
+
+  | species | camera cells/yr | camera sites/yr |
+  |---|---|---|
+  | coyote | 438 | 8,667 |
+  | white-tailed deer | 323 | 6,282 |
+  | gray squirrel | 230 | 4,906 |
+  | bobcat | 425 | 8,463 |
+  | fisher | 93 | 1,649 |
+
+### Truth calibration
+- **Camera moments** (`R/cam_moments_l48.R`, fleet detections, site-years 2016–2025 in range). m1 is the share of
+  site-years with any detection; m2 is detection nights per camera night.
+
+  | species | m1 | m2 |
+  |---|---|---|
+  | coyote | 0.421 | 0.0411 |
+  | white-tailed deer | 0.797 | 0.2711 |
+  | gray squirrel | 0.545 | 0.1941 |
+  | bobcat | 0.161 | 0.0099 |
+  | fisher | 0.079 | 0.0027 |
+
+- **RN calibration.** The RN truth's b0 and r are solved exactly at each species' own camera layout, using
+  P(no detection) = exp(−λ(1 − (1 − r)^K)) and E[nights detected / K] = 1 − exp(−λ r). The simulated moments match the
+  targets: for example bobcat 0.160 / 0.0097 against 0.161 / 0.0099.
+- **Field truth.** The spatial field is a proper CAR (ρ 0.99) scaled to SD 1.0 (my choice, logged). The trend field is
+  a proper CAR scaled to SD log(1.02) and centred. Cell × year noise has SD 0.1.
+- **iNat population factor — DEVIATION, needs Roland's confirmation.** Read literally ("λ × human population × …
+  effort"), the factor is (1 + people/km²)^1. That puts 56–76% of each species' expected records in 10 cells, against
+  18–47% in the real records (13–26% with effort alone), because effort already scales with people.
+  - A quasi-Poisson GLM of real records on log_pop with the effort offset gives exponents of:
+    - coyote 0.017;
+    - deer 0.092;
+    - gray squirrel 0.193;
+    - bobcat −0.070;
+    - fisher 0.026.
+  - The truth uses these empirical exponents (`design/inat_bpop_l48.csv`). The fit estimates its own exponent either
+    way.
+
+### Estimation model (`tmb/stream_model.cpp`, `R/sim_core.R`)
+- **Structure.** Shared log λ[i,t] = b0 + Xβ (the 15 v3 GLM terms) + s_i + θ_i·τ_t + ε_it.
+  - s and θ − μ have near-ICAR priors: precision τ(D − W + 0.01 I); isolated cells are iid.
+  - ε is iid. All three are random effects (Laplace).
+- **Likelihoods.**
+  - Camera: RN, truncated at the Nmax that covers the largest true site abundance with P < 1e-8.
+  - iNat: Poisson with the effort offset, a population exponent and the iNat-only year term γ_t (γ_1 = 0).
+  - Acoustics, harvest and eDNA are coded but stay off until Stage 3.
+- **Uncertainty.** 1,000 draws from the Laplace joint precision (`sdreport(getJointPrecision = TRUE)`, sparse
+  Cholesky). Tier A = θ_i. Tiers B, C and national = abundance-weighted means of θ with weights exp(b0 + Xβ + s), per
+  draw.
+- **Local smoke tests** (laptop, one replicate at −3%/yr):
+  - fisher: 24 s per fit;
+  - bobcat: 250 s per fit, 8.3 GB peak memory;
+  - bobcat 95% coverage: national and Tier C covered, Tier B 0.80, Tier A 0.79. One replicate is not a test, so this is
+    being checked with 100 replicates per scenario (job below).
+
+### Stage 2 jobs (normal QOS, ≤ 100 concurrent; ids in `/share/rwkays/rwkays/stream_sims/submitted.txt`)
+- **2138621, dumps (43 tasks).** Regenerates the simulated data of NIMBLE rows: Tier 1 RW 1621–1623 (range 300,
+  window 0.6, 9,000 cameras, 20,000 records, −5%/yr) and camera-anchored grid rows 321–340 (3,000 cameras) and 561–580
+  (9,000 cameras). Both grid cells are REAL, 20,000 records.
+  - Method: the drivers' own set-up code is evaluated unchanged, and the replicate function is run verbatim up to the
+    simulation step (`R/dump_nimble_sim.R`). The realised counts are recorded and checked against the NIMBLE rows.
+- **2138624, compile.** Compiles both templates in the rsstu `plotting_env`.
+- **2138625, mirror fits.** `tmb/mirror_v3.cpp` reproduces the NIMBLE likelihoods: cloglog occupancy with
+  per-occasion detection, NB iNat over sub-cells via θ0 + θ1·log Σ exp(η), ICAR fields on cell100, and the camera-anchored
+  regional terms for the grid. It isolates Laplace against MCMC on identical data for the 30% rule.
+  - year_beta and year_var are flat in the mirror. Their NIMBLE prior N(0, σ), σ ~ U(0, 2), has a marginal density
+    that is unbounded at 0 and unusable in a mode-based fit.
+- **2138626, recovery.** Bobcat, camera + iNat, 5 scenarios × 100 replicates.
