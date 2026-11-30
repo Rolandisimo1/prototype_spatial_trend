@@ -11,7 +11,8 @@ for (sc in scens) for (k in rep0 - 1L + seq_len(nrep)) {
   f_out <- file.path(OUT, sprintf("%s_%s_rep%03d.rds", sp, sc, k)); if (file.exists(f_out)) next
   seed <- seed0 + 1000 * match(sc, ALL_SCEN) + k; set.seed(seed)
   tr <- make_truth(inp, sc, mom); cam <- sim_camera(tr, inp$cam); ina <- sim_inat(tr, inp, b_pop = bp)
-  f <- tryCatch(fit_stream_model(inp, list(cam = cam, inat = ina), Nmax = tr$Nmax, hyper_int = Sys.getenv("HYPER", "0") == "1"), error = function(e) e)
+  f <- tryCatch(fit_stream_model(inp, list(cam = cam, inat = ina), Nmax = tr$Nmax, hyper_int = Sys.getenv("HYPER", "0") == "1",
+    sig_u_prior = as.integer(Sys.getenv("SIGP", "0")), reml = Sys.getenv("REML", "0") == "1"), error = function(e) e)
   if (inherits(f, "error")) { saveRDS(list(error = conditionMessage(f), seed = seed), f_out); next }
   sm <- if (f$ok_pd) summarise_draws(f, inp, tr) else NULL
   saveRDS(list(sp = sp, scen = sc, rep = k, seed = seed, conv = f$conv, pdHess = f$pdHess, ok_pd = f$ok_pd, t = c(f$t_opt, f$t_sd), t_all = f$t_all, hyper = f$hyper,

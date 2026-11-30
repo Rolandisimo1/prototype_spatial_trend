@@ -120,7 +120,8 @@ tmb_dll <- function(dir = file.path(SS_DIR, "tmb")) {
 #' fit the integrated model. obs: list(cam=, inat=, ac=, hv=, ed=) (NULL = stream off).
 #' Returns draws-based summaries of theta (cell trend), Tier B, Tier C and the national abundance-weighted trend.
 HYPER_K <- 7L
-fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE, fix_log_sigma_u = NULL, hyper_int = FALSE) {
+fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE, fix_log_sigma_u = NULL, hyper_int = FALSE,
+                             sig_u_prior = 0L, sig_u_scale = 0.05, reml = FALSE) {
   I <- nrow(inp$cells); T <- length(inp$years); tau <- seq_len(T) - (T + 1) / 2
   X <- design_X(inp$cells)
   e0 <- integer(0); n0 <- numeric(0)
@@ -136,7 +137,7 @@ fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE
               logpop = inp$cells$z_log_pop,
               ac_i = e0, ac_t = e0, ac_K = n0, ac_y = n0,
               hv_c = e0, hv_t = e0, hv_y = n0, hv_logoff = n0, A = A0,
-              ed_i = e0, ed_t = e0, ed_y = n0)
+              ed_i = e0, ed_t = e0, ed_y = n0, sig_u_prior = as.integer(sig_u_prior), sig_u_scale = sig_u_scale)
   par <- list(b0 = 0, beta = rep(0, ncol(X)), mu = 0, log_sigma_s = 0, log_sigma_u = log(0.02), log_sigma_eps = log(0.1),
               s = rep(0, I), theta = rep(0, I), eps = matrix(0, I, T), logit_r = qlogis(0.02),
               alpha = 0, b_pop = 0, gamma_free = rep(0, T - 1), log_c = 0, log_q = 0, log_qe = 0, logit_fp = qlogis(0.02))
@@ -145,8 +146,11 @@ fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE
   if (is.null(ina)) off <- c(off, "alpha", "b_pop", "gamma_free")
   if (!is.null(fix_log_sigma_u)) { par$log_sigma_u <- fix_log_sigma_u; off <- c(off, "log_sigma_u") }   # diagnostic only
   map <- lapply(par[off], function(p) factor(rep(NA, length(p)))); names(map) <- off
+  # REML (2026-11-30): the regression-type fixed effects are integrated out with the fields (flat priors, Laplace = exact
+  # for the Gaussian parts); only the SDs and the camera detection rate stay as optimised parameters.
+  rnd <- c("s", "theta", "eps", if (reml) setdiff(c("b0", "beta", "mu", "alpha", "b_pop", "gamma_free"), off))
   t0 <- Sys.time()
-  obj <- TMB::MakeADFun(dat, par, random = c("s", "theta", "eps"), map = map, DLL = "stream_model", silent = silent)
+  obj <- TMB::MakeADFun(dat, par, random = rnd, map = map, DLL = "stream_model", silent = silent)
   opt <- nlminb(obj$par, obj$fn, obj$gr, control = list(eval.max = 2000, iter.max = 1000))
   t_opt <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
   sdr <- TMB::sdreport(obj, getJointPrecision = TRUE)

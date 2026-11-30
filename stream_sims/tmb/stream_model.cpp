@@ -44,6 +44,9 @@ Type objective_function<Type>::operator() () {
   DATA_IVECTOR(hv_c); DATA_IVECTOR(hv_t); DATA_VECTOR(hv_y); DATA_VECTOR(hv_logoff); DATA_SPARSE_MATRIX(A);
   // eDNA
   DATA_IVECTOR(ed_i); DATA_IVECTOR(ed_t); DATA_VECTOR(ed_y);
+  // prior on the trend-field scale: 0 = N(-3.5, 2) on log sigma_u (original);
+  // 1 = half-Cauchy(0, sig_u_scale) on sigma_u, with the log-sigma Jacobian (density -> 0 as sigma_u -> 0)
+  DATA_INTEGER(sig_u_prior); DATA_SCALAR(sig_u_scale);
 
   PARAMETER(b0); PARAMETER_VECTOR(beta); PARAMETER(mu);
   PARAMETER(log_sigma_s); PARAMETER(log_sigma_u); PARAMETER(log_sigma_eps);
@@ -60,8 +63,10 @@ Type objective_function<Type>::operator() () {
   Type sd_eps = exp(log_sigma_eps);
   for (int i = 0; i < I; i++) for (int t = 0; t < T; t++) nll -= dnorm(eps(i, t), Type(0), sd_eps, true);
   // weak penalties on hyper-SDs (half-normal-like on log scale keeps them off the boundary)
-  nll -= dnorm(log_sigma_s, Type(0), Type(2), true) + dnorm(log_sigma_u, Type(-3.5), Type(2), true) +
-         dnorm(log_sigma_eps, Type(-2.3), Type(2), true);
+  nll -= dnorm(log_sigma_s, Type(0), Type(2), true) + dnorm(log_sigma_eps, Type(-2.3), Type(2), true);
+  if (sig_u_prior == 0) nll -= dnorm(log_sigma_u, Type(-3.5), Type(2), true);
+  else { Type su = exp(log_sigma_u);
+    nll -= log(Type(2) / (M_PI * sig_u_scale)) - log(Type(1) + (su / sig_u_scale) * (su / sig_u_scale)) + log_sigma_u; }
 
   vector<Type> eta0 = X * beta;
   matrix<Type> loglam(I, T);
