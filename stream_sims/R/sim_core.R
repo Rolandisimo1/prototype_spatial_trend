@@ -57,14 +57,17 @@ glm_eta <- function(cells, glm) as.numeric(design_X(cells) %*% glm_beta(glm))
 #' solve b0 and r so the RN model reproduces m1 (share of site-years detecting) and m2 (detection nights per night)
 #' eta_s: covariate + spatial part at each camera site-year (without b0); K_s: nights
 calib_rn <- function(eta_s, K_s, m1, m2) {
+  # Solve b0, r so the simulated camera moments equal the real ones; NULL when no solution with r >= 0.002 exists.
+  # 2026-11-30: for ~0.4% of fisher field draws there is none (fisher m3 rep 56: the field clusters detections more than
+  # the real data; even r -> 0 misses detection nights per night by 12%). make_truth then redraws the fields.
   f <- function(p) {
     lam <- exp(p[1] + eta_s); r <- plogis(p[2])
     c(mean(1 - exp(-lam * (1 - (1 - r)^K_s))) - m1, sum(K_s * (1 - exp(-lam * r))) / sum(K_s) - m2)
   }
-  o <- optim(c(0, qlogis(0.05)), function(p) sum((f(p) / c(m1, m2))^2), method = "Nelder-Mead",
-             control = list(reltol = 1e-14, maxit = 5000))
-  o <- optim(o$par, function(p) sum((f(p) / c(m1, m2))^2), method = "BFGS", control = list(reltol = 1e-16))
-  stopifnot(max(abs(f(o$par) / c(m1, m2))) < 1e-4)
+  g <- function(p) sum((f(p) / c(m1, m2))^2)
+  o <- optim(c(0, qlogis(0.05)), g, method = "Nelder-Mead", control = list(reltol = 1e-14, maxit = 5000))
+  o <- optim(o$par, g, method = "BFGS", control = list(reltol = 1e-16))
+  if (max(abs(f(o$par) / c(m1, m2))) > 1e-4 || plogis(o$par[2]) < 0.002) return(NULL)
   list(b0 = o$par[1], r = plogis(o$par[2]))
 }
 
@@ -74,17 +77,22 @@ make_truth <- function(inp, scen, mom, cam = inp$cam) {
   pct <- if (scen == "random") runif(1, -10, 10) else SCEN_PCT[[scen]]
   mu <- log(1 + pct / 100)
   eta_x <- glm_eta(inp$cells, inp$glm)
-  s <- car_draw(inp$adj, SPATIAL_SD, centre = TRUE)
-  u <- car_draw(inp$adj, TREND_SD, centre = TRUE)
-  theta <- mu + u
-  eps <- matrix(rnorm(I * T, 0, EPS_SD), I, T)
-  base <- eta_x + s
-  eta_cam <- base[cam$i] + theta[cam$i] * tau[cam$t] + eps[cbind(cam$i, cam$t)]
-  cb <- calib_rn(eta_cam, cam$nights, mom$m1, mom$m2)
+  # fields are redrawn (up to 20 times) until the RN truth can reproduce the real camera moments (see calib_rn)
+  for (attempt in 1:20) {
+    s <- car_draw(inp$adj, SPATIAL_SD, centre = TRUE)
+    u <- car_draw(inp$adj, TREND_SD, centre = TRUE)
+    theta <- mu + u
+    eps <- matrix(rnorm(I * T, 0, EPS_SD), I, T)
+    base <- eta_x + s
+    eta_cam <- base[cam$i] + theta[cam$i] * tau[cam$t] + eps[cbind(cam$i, cam$t)]
+    cb <- calib_rn(eta_cam, cam$nights, mom$m1, mom$m2)
+    if (!is.null(cb)) break
+  }
+  if (is.null(cb)) stop("no calibratable field in 20 draws")
   loglam <- cb$b0 + base + outer(theta, tau) + eps
   # RN truncation for the fit: covers the largest camera-site abundance with P(N > Nmax) < 1e-8
   Nmax <- as.integer(max(10, qpois(1 - 1e-8, max(exp(loglam[cbind(cam$i, cam$t)])))))
-  list(scen = scen, pct = pct, mu = mu, b0 = cb$b0, r = cb$r, Nmax = Nmax, eta_x = eta_x, s = s, theta = theta, eps = eps,
+  list(scen = scen, pct = pct, mu = mu, b0 = cb$b0, r = cb$r, attempts = attempt, Nmax = Nmax, eta_x = eta_x, s = s, theta = theta, eps = eps,
        tau = tau, loglam = loglam)
 }
 
