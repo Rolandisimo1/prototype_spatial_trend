@@ -316,3 +316,30 @@ simulation and is never used as a name here.
     iterations and 300 evaluations, because one low-σ refit ran 352 s against 16 s; one AD tape held in memory at a time.
 - **Next:** 100 replicates × 5 scenarios, plain and integrated, for bobcat and fisher on Hazel. The submission is
   waiting on Hazel re-authentication.
+
+## 2026-11-30 — Stage 2 results (checked by `R/s2_check.R`)
+- **Mirror vs NIMBLE, same data** (43 datasets; all data matched the NIMBLE rows exactly). The ratio is TMB SD / NIMBLE SD;
+  the stop rule triggers below 0.769. No ratio fell below it.
+
+  | comparison | ratio median | ratio range |
+  |---|---|---|
+  | Tier 1 year_beta | 1.15 | 1.08–1.17 |
+  | Tier 1 total_var_beta | 1.02 | — |
+  | Grid regional trend, 3,000 cameras | 1.00 | 0.86–3.91 |
+  | Grid regional trend, 9,000 cameras | 0.98 | 0.82–4.35 |
+
+  - Regional 95% coverage: TMB 0.944 / 0.944, NIMBLE 0.929 / 0.952 (3,000 / 9,000 cameras).
+  - Regional detection rate: TMB 0.159 / 0.294, NIMBLE 0.151 / 0.270.
+  - 4 of the 40 grid mirror fits did not converge (no SE).
+- **Stream model recovery, camera + iNat, 95% coverage** (5 scenarios × up to 100 reps):
+
+  | run | fits | Tier A | Tier B | Tier C | national | median fit time |
+  |---|---|---|---|---|---|---|
+  | bobcat, plain | 392 | 0.854 | 0.872 | 0.927 | 0.949 | 21 min |
+  | fisher, plain | 495 | 0.859 | 0.871 | 0.873 | 0.927 | 1.4 min |
+  | fisher, σ_u grid | 486 | 0.884 | 0.893 | 0.891 | 0.918 | 10.5 min |
+
+  - Bobcat σ_u grid: infeasible as built, with 3 h timeouts and 33 GB peak memory.
+- **Calibration fix.** Fisher m3 replicate 56 had a field draw for which no RN truth reproduces the real camera moments
+  (needs r → 0). Fields are now redrawn until calibration succeeds (≤ 20 tries; `attempts` recorded). Draws that
+  calibrated first time are unchanged, so existing fits stay valid.
