@@ -343,3 +343,16 @@ simulation and is never used as a name here.
 - **Calibration fix.** Fisher m3 replicate 56 had a field draw for which no RN truth reproduces the real camera moments
   (needs r → 0). Fields are now redrawn until calibration succeeds (≤ 20 tries; `attempts` recorded). Draws that
   calibrated first time are unchanged, so existing fits stay valid.
+
+## 2026-11-30 — eDNA dropped (Roland: simplify Stage 3)
+- eDNA is no longer simulated or fitted. `design/applicability_matrix.csv` keeps its edna column as the Stage 1
+  assessment; `R/s1_fit_counts.R` now uses camera, iNat, acoustic and harvest only. The eDNA likelihood stays in
+  `tmb/stream_model.cpp` switched off (`use_ed = 0`).
+- Fit counts are recomputed:
+
+  | | before | now |
+  |---|---|---|
+  | L48 | 124,000 | 91,500 |
+  | AF | 75,900 | 55,400 |
+  | Stage 3 coyote pilot | 400 (4 combos) | 300 (3 combos: baseline, + acoustic, + harvest) |
+  | Grand total, incl. Stage 2 validation (541) | 200,841 | 147,741 |

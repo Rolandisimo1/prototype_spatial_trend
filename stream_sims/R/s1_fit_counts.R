@@ -13,7 +13,8 @@ suppressPackageStartupMessages(library(data.table))
 SS <- "/Users/rwkays/claude_code/data_integration_arielle/stream_sims_wt/stream_sims"
 am <- fread(file.path(SS, "design/applicability_matrix.csv"))
 S <- 5; R <- 100; V <- 6; M <- 6; S_be <- 2; S_b <- 2
-st <- c("camera", "inat", "acoustic", "harvest", "edna")
+# eDNA DROPPED 2026-11-30 (Roland: simplify Stage 3). The matrix keeps its edna column as the Stage 1 assessment.
+st <- c("camera", "inat", "acoustic", "harvest")
 rows <- lapply(seq_len(nrow(am)), function(i) {
   a <- unlist(am[i, ..st]) == "Y"; k <- sum(a)
   combos <- 2^k - 1 - 1                       # minus iNat alone
@@ -30,8 +31,8 @@ fc <- rbindlist(rows)
 fc[, total := sim1_actual + sim1_parity + breakeven + sim2]
 tot <- fc[, lapply(.SD, sum), by = region, .SDcols = c("sim1_actual", "sim1_parity", "breakeven", "sim2", "total")]
 extra <- data.table(stage = c("Stage 2 validation (recovery 100 reps x 5 scenarios + NIMBLE pair + 2 regional cells x 20 reps)",
-                              "Stage 3 coyote pilot (baseline + each single stream = 4 combos x 5 scenarios x 20 reps)"),
-                    fits = c(100 * 5 + 1 + 2 * 20, 4 * 5 * 20))
+                              "Stage 3 coyote pilot (baseline + each single stream = 3 combos x 5 scenarios x 20 reps)"),
+                    fits = c(100 * 5 + 1 + 2 * 20, 3 * 5 * 20))
 fwrite(fc, file.path(SS, "design/fit_counts_by_species.csv"))
 print(fc); print(tot); print(extra)
 gt <- sum(fc$total) + sum(extra$fits)

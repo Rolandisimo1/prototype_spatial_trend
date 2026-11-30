@@ -51,6 +51,6 @@ ok("harvest states reporting by county bob/coy/squ/fis/deer", hv$states_county, 
 
 ## fit counts
 fc <- fread(file.path(SS, "design/fit_counts_by_species.csv"))
-ok("fit total L48 / AF", fc[, sum(total), by = region]$V1, c(124000, 75900))
-ok("grand total incl. validation + pilot", sum(fc$total) + 541 + 400, 200841)
+ok("fit total L48 / AF", fc[, sum(total), by = region]$V1, c(91500, 55400))   # eDNA dropped 2026-11-30 (was 124000, 75900)
+ok("grand total incl. validation + pilot", sum(fc$total) + 541 + 300, 147741)   # was 200841 with eDNA
 cat(if (NFAIL) sprintf("\n%d FAIL\n", NFAIL) else "\nall checks pass\n"); if (NFAIL) quit(status = 1)
