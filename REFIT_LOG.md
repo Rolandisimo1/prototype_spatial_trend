@@ -416,3 +416,14 @@ Seconds per iteration, measured from the smoke runs:
 - Tier 1 RW 2126425: 230 tasks COMPLETED, 10 TIMEOUT at 9 h (tasks 185,188,199,200,206,210,214,215,223,234). Each timeout finished 7 of its 8 rows; the missing rows are 1480,1504,1592,1600,1648,1680,1712,1720,1784,1872, all range 300 / 9,000 cameras / 20,000 iNat records. 1,910 of 1,920 RW rows were written.
 - Refill: job 2137820 resubmits those 10 tasks (K=8, 5 h, 10G). The driver skips the rows already written, so only the 10 missing rows run. Same output dir; nothing is overwritten. Recorded in sims_v3_submitted.txt.
 - Other arrays: RW900 60 running; VOL 74 done, 98 running; SMALL 32 done, 8 running; camanch c1k 40/40 done; c3k 2 done, rest running or queued; VOL25k, c9k and it20k still pending. No failures.
+
+## 2026-12-01 — pilot chains all COMPLETED; summary array 2195473
+- All 192 pilot chains (2115440–2115631) COMPLETED; every run dir holds 12 chain files.
+- Summary (Roland 2026-12-01): `refit_v3/pilot_summary.R`, one task per run (16), long QOS, 40G/6h, plotting_env
+  (posterior package). Writes `/share/rwkays/rwkays/refit_v3/pilot_summary/<run>.rds` (new dir, no overwrite).
+  - year_beta to %/yr with the bundle's own shared year SD (`$scales$year`, asserted equal for camera and iNat);
+    full 12 × 150,000 draws for year_beta, total_var_beta and theta1.
+  - Rank-normalised split R-hat and bulk ESS on every varying monitored column, from draws thinned by 10.
+  - Chipmunk (and the others): per-cell posterior correlation of MWMT_effect and MCMT_effect, pooled within-cell
+    correlation, and R-hat/ESS for both fields and link_occ_intercept.
+- Combine locally with `refit_v3/pilot_report.R` after pulling the 16 small summaries.
