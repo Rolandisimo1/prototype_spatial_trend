@@ -356,3 +356,20 @@ simulation and is never used as a name here.
   | AF | 75,900 | 55,400 |
   | Stage 3 coyote pilot | 400 (4 combos) | 300 (3 combos: baseline, + acoustic, + harvest) |
   | Grand total, incl. Stage 2 validation (541) | 200,841 | 147,741 |
+
+## 2026-12-01 — interval fix: half-Cauchy prior on σ_u + REML (Roland's instruction 2026-11-30)
+- Averaging over σ_u dropped (Roland); jobs 2149886 and 2165754 cancelled.
+- Fisher, 95% coverage on the 401 datasets common to all four runs (`R/s2_compare_variants.R`):
+
+  | variant | Tier A | Tier B | Tier C | national | median σ_u |
+  |---|---|---|---|---|---|
+  | original | 0.863 | 0.875 | 0.876 | 0.935 | 0.0096 |
+  | REML only | 0.895 | 0.904 | 0.907 | 0.940 | 0.0128 |
+  | half-Cauchy(0.05) prior only | 0.908 | 0.917 | 0.916 | 0.933 | 0.0149 |
+  | prior + REML | 0.932 | 0.940 | 0.938 | 0.933 | 0.0191 |
+
+  - Prior + REML reaches the 90–97% target at all tiers.
+  - Tier A RMSE is unchanged (2.73 → 2.81 %/yr); the gain is entirely wider, honest intervals.
+  - Prior + REML is faster than the original: 58 s against 80 s median per fit.
+- REML needs more memory: 14–16 of the 50 fisher tasks hit 8 GB. They are rerunning at 16G as jobs 2195072 and 2195073.
+- Bobcat prior + REML, 500 fits, submitted (40G, 5 h) to confirm before adopting.
