@@ -373,3 +373,8 @@ simulation and is never used as a name here.
   - Prior + REML is faster than the original: 58 s against 80 s median per fit.
 - REML needs more memory: 14–16 of the 50 fisher tasks hit 8 GB. They are rerunning at 16G as jobs 2195072 and 2195073.
 - Bobcat prior + REML, 500 fits, submitted (40G, 5 h) to confirm before adopting.
+
+## 2026-12-02 — bobcat prior + REML: out of memory at 40G
+- Array 2195107: 96 of 100 tasks OUT_OF_MEMORY at 40G (REML puts the fixed effects in the random set, denser Cholesky).
+  124 of 500 fits written (median 770 s per fit). Fill-in resubmitted at 80G as 2236725 (same VTAG p1r1; t02 skips existing fits).
+- Fisher REML fill-ins 2195072 / 2195073: all 100 tasks COMPLETED.
