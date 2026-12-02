@@ -427,3 +427,11 @@ Seconds per iteration, measured from the smoke runs:
   - Chipmunk (and the others): per-cell posterior correlation of MWMT_effect and MCMT_effect, pooled within-cell
     correlation, and R-hat/ESS for both fields and link_occ_intercept.
 - Combine locally with `refit_v3/pilot_report.R` after pulling the 16 small summaries.
+
+## 2026-12-02 — pilot summary done (array 2195473, 16/16 COMPLETED, ~13 min each)
+- Pulled 16 summary rds (2.1 MB) to `refit_v3/pilot_summary_pull/`; tables in `refit_v3/pilot_report_out2/`.
+- `pilot_report.R` fix: camonly theta0/theta1/iNat terms are prior-only draws (theta1 came out 1.00 [-0.96, 2.96] = its N(1,1) prior);
+  now excluded from camonly theta1 and convergence. `pilot_report_out/` (first run) is superseded, kept, not overwritten.
+- Stopping rule TRIGGERED: moose version a, 678 params R-hat > 1.1 (max 1.23, min ESS 38), theta1 [-1.98, 0.93]. b and c converge.
+- No year_beta sign changes (vs camonly or a vs c). Coyote joint +8.6 %/yr [5.6, 11.6] vs camonly +2.5 [-0.2, 5.4]: intervals do not overlap.
+- Chipmunk MWMT-MCMT: pooled within-cell posterior r -0.16 (camonly -0.17), 0 of 908 cells |r| > 0.9, field R-hat <= 1.02, min ESS 607.

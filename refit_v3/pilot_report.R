@@ -14,6 +14,8 @@ rows <- list(); fld <- list()
 for (f in fs) {
   x <- readRDS(f); sp <- sub("_v2u_v3_win5_.*", "", x$run); v <- sub(".*_win5_", "", x$run)
   t <- x$trend["year_beta_pct", ]; cv <- as.data.table(x$conv)[!is.na(rhat)]
+  # camonly has no iNat likelihood: theta0/theta1/iNat terms are prior-only draws (theta1 ~ N(1, 1)), not estimates
+  if (v == "camonly") { x$theta1 <- NULL; cv <- cv[!param %in% c("theta0", "theta0c", "theta1", "overdisp_inat", "year_var", "total_var_beta")] }
   rows[[x$run]] <- data.table(species = sp, version = v, yb_pct = t[["mean"]], yb_lo = t[["q025"]], yb_hi = t[["q975"]], p_yb_pos = t[["p_pos"]],
     th1 = if (is.null(x$theta1)) NA_real_ else x$theta1[["mean"]], th1_lo = if (is.null(x$theta1)) NA_real_ else x$theta1[["q025"]],
     th1_hi = if (is.null(x$theta1)) NA_real_ else x$theta1[["q975"]],
