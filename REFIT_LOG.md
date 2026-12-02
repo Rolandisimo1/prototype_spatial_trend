@@ -478,3 +478,36 @@ Seconds per iteration, measured from the smoke runs:
 - Centring: C_ctr 3.52 (from the old win5 fit); in this v3 fit the ridge slope of theta0 on theta1 is -4.11, so the ideal C is 4.11.
   cor(theta0, theta1) -0.96 -> cor(theta0c, theta1) -0.46. Sign correct; magnitude under-corrected; theta1 mixes (R-hat <= 1.04).
 - D4: 235 of 3,289 coyote cell50s hold fewer than 100 sub-cells (107 under 50, 24 under 10).
+
+## 2026-12-02 — Roland's pilot decisions (2nd set) and what was done
+- Reporting rule CONFIRMED: "camera-only contradicts" includes a joint direction where camera-only spans zero.
+  Coyote reports camera-only: +2.5 %/yr [-0.2, +5.4].
+- **Detection covariate + bait rule (fleet and pilot reruns; no array/project random intercept):**
+  - Feature type, 3 levels (reference none): trail_road = any value containing "trail" or "road" (any case, incl.
+    combinations); none = "none"/"None"; unknown_other = everything else (Other, water source, burrow, culvert, fruiting
+    tree, nest site, carcass, blank). Joined to bundle deployments by coordinates (5 dp) + year from
+    combined_deployments_all.csv (caches carry only integer ids; coordinates + year match every deployment). Raw rows
+    disagreeing on level at one coordinate-year -> unknown_other. Mapping per species: HPC_r3/FEATURE_MAP_<sp>.csv.
+    coyote 3,996 / 8,513 / 1,691 (153 conflicts); deer 2,786 / 8,064 / 1,302 (124); CGS 1,318 / 316 / 361 (37).
+  - Model: feat_beta[1:2] x (feat_tr, feat_unk) added to cloglog(p), switch use_feature; prior N(0, 5).
+  - Bait: refit_v3/bait_table.R -> raw_cam_data/deployment_bait_20261202.csv. WI bait_type joined on project +
+    deployment_name, else coordinates 3 dp + year; Scent/Meat/Other/Visual/Acoustic baited; Snapshot USA unbaited by
+    protocol (WI codes all Snapshot deployments None); non-WI unbaited.
+    RESULT: 0 baited deployments in 2021-2025 in every one of the 34 v2u camera caches (bait_counts_fleet_20261202.csv).
+    Without the Snapshot rule the coordinate fallback would mark 5 Snapshot cameras (2023-25) baited -- another project's
+    baited camera at the same coordinates that year -- summing to 61 over species. Roland expected ~140: discrepancy reported.
+    build_v3_pilot_dirs.R: bait_check() guard -- reports the count, STOPS if any deployment is baited (subsetting not built).
+- **Centring:** keep current C, except species with a v3 fit use its ridge slope (version c, all 12 chains,
+  C = -cov(theta0, theta1)/var(theta1); refit_v3/c_v3_ridge.R -> C_v3_ridge.csv):
+  deer 5.645 (old 5.399), coyote 4.114 (3.524), moose 2.943 (3.073), chipmunk 3.055 (3.373). CGS keeps 2.757.
+- **Check run (item 3)** coyote + deer, c + camonly, 4 chains each, feature type, new root HPC_r3; CGS c + camonly,
+  12 chains. Dirs built (job 2242663) with smoke chains to smoke_r3.
+- **Coyote repeat-site check (item 7), refit_v3/coyote_repeat_sites.R (local; glmmTMB, lme4 PIRLS failed):**
+  detected ~ year + offset(log nights) + (1 | site), cloglog; nights from the raw deployment matched by start day.
+  - A identical coordinates: 1,404 sites, 4,352 deployments (1,789 detecting): +2.56 %/yr [-1.91, +7.24];
+    fixed-site check +2.68 [-3.15, +8.85].
+  - B array = project + subproject: only 3 of 839 arrays span >= 2 years (each Snapshot year is its own WI project and
+    the subproject naming changes) -- not usable.
+  - B3 (my construction) arrays matched across projects by normalised subproject name: 189 arrays, 9,729 deployments
+    (3,955 detecting): -0.72 %/yr [-3.53, +2.18]; fixed-site -0.58 [-3.48, +2.41].
+  - Both usable sets agree with camera-only (+2.5) and exclude the joint +7.7.
