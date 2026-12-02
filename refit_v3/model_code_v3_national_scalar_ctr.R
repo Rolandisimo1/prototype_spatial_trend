@@ -17,7 +17,8 @@
 #           ~ dnorm(0, sd = 1).
 #   inat_on (constant 1/0): 0 builds the camera-only control from the same file
 #           (no iNat intensity or likelihood; year_var, theta, overdisp prior-only).
-# Requires constants: has_SVC, use_inat_pop_bias, inat_on, occ_beta_sd, C_ctr,
+#   FEATURE (2026-12-02): use_feature (constant) adds feat_beta[1:2] x (feat_tr, feat_unk) to cloglog(p).
+# Requires constants: has_SVC, use_inat_pop_bias, inat_on, use_feature, occ_beta_sd, C_ctr,
 # and pop50 / pop50_sq when use_inat_pop_bias.
 # =============================================================================
 model_code_v3_national_scalar_ctr <- nimbleCode({
@@ -73,12 +74,20 @@ model_code_v3_national_scalar_ctr <- nimbleCode({
 
   # Camera detection submodel -- unchanged
   for (i in 1:nsite) {
+    # FEATURE TYPE (Roland 2026-12-02): categorical detection covariate, reference level "none";
+    # feat_tr = on trail or road, feat_unk = unknown/other. use_feature = FALSE -> 0 (the old detection model exactly).
+    if (use_feature) {
+      feat_eff[i] <- feat_beta[1] * feat_tr[i] + feat_beta[2] * feat_unk[i]
+    } else {
+      feat_eff[i] <- 0
+    }
     for (j in 1:J[i]) {
       cloglog(p[i, j]) <- link_det_intercept +
         p_beta[1] * yday[i, j] +
         p_beta[2] * yday[i, j]^2 +
         p_beta[3] * canopy_height[i] +
-        p_beta[4] * log_roaddist[i]
+        p_beta[4] * log_roaddist[i] +
+        feat_eff[i]
     }
 
     if (has_SVC) {
@@ -106,6 +115,11 @@ model_code_v3_national_scalar_ctr <- nimbleCode({
 
   for (i in 1:4) {
     p_beta[i] ~ dnorm(0, sd = 5)
+  }
+  if (use_feature) {
+    for (k in 1:2) {
+      feat_beta[k] ~ dnorm(0, sd = 5)
+    }
   }
 
   det_intercept ~ dunif(0, 1)

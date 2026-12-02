@@ -29,7 +29,8 @@ inat_on <- isTRUE(cl$inat_on == 1); pop <- isTRUE(as.logical(cl$use_inat_pop_bia
 cat("=== REFIT v3 SINGLE-SHOT ===\nrun:", species, " chain:", chain_id, " nburnin:", NBURNIN, " niter:", NITER,
     " inat_on:", inat_on, " use_inat_pop_bias:", pop, " numOccCovars:", cl$numOccCovars, "\nstart:", format(Sys.time()), "\n")
 mons <- c("theta0", "theta0c", "theta1", "occ_beta", "link_occ_intercept", "year_beta", "year_var", "total_var_beta",
-          "MWMT_effect", "MCMT_effect", "trend_robust_indicator", if (pop) c("inat_b1", "inat_b2"))
+          "MWMT_effect", "MCMT_effect", "trend_robust_indicator", if (pop) c("inat_b1", "inat_b2"),
+          "p_beta", "det_intercept", if (isTRUE(as.logical(cl$use_feature))) "feat_beta")
 cat("monitors:", paste(mons, collapse = ", "), "\n")
 OUT_DIR <- Sys.getenv("OUT_DIR"); stopifnot(nzchar(OUT_DIR), dir.exists(OUT_DIR))
 out_file <- file.path(OUT_DIR, paste0("chain_", species, "_", chain_id, "_single.RDS"))
