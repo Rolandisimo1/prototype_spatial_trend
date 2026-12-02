@@ -378,3 +378,39 @@ simulation and is never used as a name here.
 - Array 2195107: 96 of 100 tasks OUT_OF_MEMORY at 40G (REML puts the fixed effects in the random set, denser Cholesky).
   124 of 500 fits written (median 770 s per fit). Fill-in resubmitted at 80G as 2236725 (same VTAG p1r1; t02 skips existing fits).
 - Fisher REML fill-ins 2195072 / 2195073: all 100 tasks COMPLETED.
+
+## 2026-12-02 — iNat reporting exponent (Roland: replaces literal x population and the empirical b_pop)
+- Rule (Roland): the true abundance already carries the camera population effect, so the iNat observation model carries
+  only the reporting part: reporting exponent = iNat population slope - camera population slope, both from single-stream
+  GLMs with the same v3 covariates; iNat GLM with the effort offset. Same approach for the Atlantic Forest species (later).
+- `R/inat_report_exponent.R`: camera = binomial cloglog of detected site-years with offset log(nights); iNat = quasi-Poisson
+  cell-year records with offset log(effort); both on design_X (15 v3 terms) + factor(year). v3 carries log_pop AND
+  log_pop_sq, so the reporting term is d1 * z_log_pop + d2 * log_pop_sq (both differences applied).
+  Camera detections from raw_cam_data/combined_sequences_all.csv joined to inputs$cam by project + deployment + year.
+
+| species | cam site-years (detecting) | cam log_pop | cam log_pop_sq | iNat log_pop | iNat log_pop_sq | d1 | d2 |
+|---|---|---|---|---|---|---|---|
+| coyote | 86,988 (1,707) | +0.559 (0.079) | -0.210 (0.034) | +0.309 (0.022) | -0.115 (0.008) | -0.249 | +0.095 |
+| white-tailed deer | 63,105 (3,095) | +0.256 (0.063) | -0.177 (0.028) | +0.226 (0.019) | -0.120 (0.007) | -0.030 | +0.057 |
+| eastern gray squirrel | 49,336 (1,733) | +0.697 (0.096) | -0.131 (0.041) | +0.385 (0.024) | -0.017 (0.009) | -0.312 | +0.114 |
+| bobcat | 84,947 (584) | +0.542 (0.143) | -0.309 (0.072) | +0.048 (0.032) | -0.187 (0.013) | -0.494 | +0.122 |
+| fisher | 16,508 (62) | +2.120 (0.699) | -0.393 (0.327) | +1.556 (0.305) | -0.473 (0.114) | -0.563 | -0.081 |
+
+- Fisher's camera slope rests on 62 detecting site-years; its d1 is correspondingly uncertain.
+- Top-10-cell check (20 truths, scenario zero, fixed truth below) -- share of simulated records in the 10 busiest cells:
+  coyote 0.25 (real 0.26), deer 0.19 (0.18), squirrel 0.33 (0.28), bobcat 0.22 (0.26), fisher 0.49 (0.47).
+  Four inside 18-47%; fisher 0.49 is just above, matching its own real 0.47 (the top of the range).
+- `design/inat_report_exponent_l48.csv` (first run) is superseded by `_v2.csv`: same exponents, but its top-10 check ran
+  on the buggy truth below (squirrel 0.95). Kept, not overwritten.
+- NOTE for Stage 3: the truth's abundance still uses the bobcat v3 camera GLM for every species (log_pop -0.214), not the
+  species' own camera slope, so the simulated iNat population slope is bobcat's camera slope + d, not the species' real
+  iNat slope. The pending per-species camera GLMs fix that.
+
+## 2026-12-02 — BUG FIX: spatial truth fields on range graphs with several connected components
+- car_draw drew a proper CAR (rho 0.99) over the whole range graph. Each disconnected component's level is constrained
+  only by (1 - rho), so it got a huge free offset: eastern gray squirrel (13 components, 2 isolated cells) had values to
+  12-18 SD in small pieces (97% of simulated records in 10 cells); fisher (5 components, 12-199 cells) had a median 28% of
+  field variance between components and SD 0.84 within the largest.
+- Fix: centre and rescale within each component; isolated cell ~ N(0, sd). Single-component graphs (coyote, deer, bobcat)
+  give exactly the old truth (checked: identical loglam for bobcat and coyote, same seed), so the bobcat runs are unaffected.
+- Stage 2 fisher fits were made on the old truth (spatial s and trend u both affected, mildly). To rerun: fisher prior+REML.

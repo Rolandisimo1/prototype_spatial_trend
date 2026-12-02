@@ -38,8 +38,22 @@ car_draw <- function(adj, sd, rho = CAR_RHO, centre = TRUE) {
   L <- Cholesky(as(Q, "symmetricMatrix"), perm = TRUE, LDL = FALSE)
   z <- rnorm(nrow(Q))
   x <- as.numeric(solve(L, solve(L, z, system = "Lt"), system = "Pt"))
-  if (centre) x <- x - mean(x)
-  x / sd(x) * sd
+  # 2026-12-02 FIX: on a range graph with several connected components, each component's level is constrained only by
+  # (1 - rho) and got a huge free offset (eastern gray squirrel: values to 12-18 SD in 2- to 30-cell pieces; fisher: 28% of
+  # the field variance between its 5 components). Centre and rescale WITHIN each component; an isolated cell gets an
+  # independent N(0, sd). A single-component graph (coyote, deer, bobcat) gives exactly the old field.
+  cp <- graph_components(adj)
+  if (max(cp) == 1L) { if (centre) x <- x - mean(x); return(x / sd(x) * sd) }
+  for (k in seq_len(max(cp))) { j <- which(cp == k)
+    if (length(j) == 1L) { x[j] <- rnorm(1, 0, sd); next }
+    v <- x[j]; if (centre) v <- v - mean(v); x[j] <- v / sd(v) * sd }
+  x
+}
+graph_components <- function(adj) {
+  n <- length(adj); comp <- rep(NA_integer_, n); k <- 0L
+  for (s in seq_len(n)) if (is.na(comp[s])) { k <- k + 1L; q <- s; comp[s] <- k
+    while (length(q)) { v <- q[1]; q <- q[-1]; nb <- adj[[v]][is.na(comp[adj[[v]]])]; comp[nb] <- k; q <- c(q, nb) } }
+  comp
 }
 
 #' design matrix of the 15 v3 GLM terms (12 main effects, log_pop_sq, two interactions), shared by truth and fit
