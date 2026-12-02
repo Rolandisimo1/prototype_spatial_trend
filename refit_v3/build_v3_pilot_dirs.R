@@ -52,7 +52,8 @@ for (sp in commandArgs(TRUE)) {
     excl_note <- sprintf("decision M2: %d campaign cell50s excluded from the iNat stream (%d records removed)", length(cells), rec)
     cat(sp, ":", excl_note, "\n")
   }
-  for (v in c("a", "b", "c", "camonly")) {
+  for (v in strsplit(Sys.getenv("VERSIONS", "a b c camonly"), " ")[[1]]) {   # VERSIONS env: subset, e.g. "c camonly" (CGS 2026-12-02)
+    stopifnot(v %in% c("a", "b", "c", "camonly"))
     tok <- paste0(sp, "_v2u_v3_win5_", v); dst <- file.path(RUN_ROOT, tok)
     if (file.exists(dst)) stop("refusing to reuse ", dst)
     b <- b0; cl <- b$constants_list

@@ -435,3 +435,20 @@ Seconds per iteration, measured from the smoke runs:
 - Stopping rule TRIGGERED: moose version a, 678 params R-hat > 1.1 (max 1.23, min ESS 38), theta1 [-1.98, 0.93]. b and c converge.
 - No year_beta sign changes (vs camonly or a vs c). Coyote joint +8.6 %/yr [5.6, 11.6] vs camonly +2.5 [-0.2, 5.4]: intervals do not overlap.
 - Chipmunk MWMT-MCMT: pooled within-cell posterior r -0.16 (camonly -0.17), 0 of 908 cells |r| > 0.9, field R-hat <= 1.02, min ESS 607.
+
+## 2026-12-02 — Roland's fleet decisions (logged BEFORE any fleet job starts)
+- **Fleet version: c** (log_pop + log_pop_sq + iNat-only population term inat_b1/inat_b2). Version a is dropped
+  (it alone failed to converge for moose); no per-chain moose check.
+- **Fleet order:** camera-only fits for all 25 species first, then joint version c.
+- **REPORTING GATE (set now, before any fleet result exists).** For each species the reported trend (year_beta, %/yr) is:
+  - the JOINT version-c trend only if BOTH
+    1. the theta1 95% interval lies strictly between 0 and 1 (lower > 0 and upper < 1), AND
+    2. camera-only does not contradict it;
+  - otherwise the CAMERA-ONLY trend.
+  - Operational reading of "contradict" (mine, for Roland to confirm): camera-only contradicts the joint trend if its
+    95% interval excludes 0 on the opposite side of the joint trend, OR the joint trend resolves a direction (interval
+    excludes 0) that the camera-only interval does not. Under this reading the pilot's coyote (joint +7.7 [+4.7, +10.6],
+    camonly +2.5 [-0.2, +5.4]) reports camera-only.
+- **Pilot addition:** California ground squirrel, versions c and camonly, same settings as the other four
+  (12 chains x 150,000 + 10,000 burn-in). No v3 bundle existed; built with v3_bundle_sbatch.sh as the other four.
+  build_v3_pilot_dirs.R / build_dirs_sbatch.sh now take VERSIONS (default all four).
