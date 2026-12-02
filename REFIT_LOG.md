@@ -467,3 +467,14 @@ Seconds per iteration, measured from the smoke runs:
 - drop 10 most urban cell100s: camera +5.21 [-2.90, +13.33], iNat -1.02 [-3.60, +1.57]; NOT ASSESSED.
 - drop 10 highest-deployment cell50s: camera +1.45 [-5.72, +8.61].
 - 21 projects, 7 spanning >= 2 years; Spearman(year, hp) 0.15.
+
+## 2026-12-02 — coyote diagnostics (2237087; /share/rwkays/rwkays/refit_v3/coyote_diag/)
+- D1 site quality (mean psi of each year's deployments, year term removed; 18,000 draws each):
+  version c flat, -0.11 %/yr [-1.06, +0.82]; camonly rising, +2.45 %/yr [+1.40, +3.49]; difference -2.56 [-3.95, -1.18].
+  Naive detected share 0.32 (2021) -> 0.42 (2025). Both fits reproduce the observed rise with the year term on.
+- D2 version c: year_beta +7.65 [+4.71, +10.64]; year_var -10.02 [-13.95, -5.95]; total_var_beta -3.16 [-6.50, +0.23] %/yr.
+  cor(year_beta, year_var) -0.62.
+- D3 cor: log_pop/log_pop_sq -0.45, log_pop/inat_b1 -0.23, others |r| <= 0.16. inat_b1 -0.16 [-0.22, -0.10], inat_b2 +0.15 [+0.09, +0.22].
+- Centring: C_ctr 3.52 (from the old win5 fit); in this v3 fit the ridge slope of theta0 on theta1 is -4.11, so the ideal C is 4.11.
+  cor(theta0, theta1) -0.96 -> cor(theta0c, theta1) -0.46. Sign correct; magnitude under-corrected; theta1 mixes (R-hat <= 1.04).
+- D4: 235 of 3,289 coyote cell50s hold fewer than 100 sub-cells (107 under 50, 24 under 10).
