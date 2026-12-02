@@ -511,3 +511,18 @@ Seconds per iteration, measured from the smoke runs:
   - B3 (my construction) arrays matched across projects by normalised subproject name: 189 arrays, 9,729 deployments
     (3,955 detecting): -0.72 %/yr [-3.53, +2.18]; fixed-site -0.58 [-3.48, +2.41].
   - Both usable sets agree with camera-only (+2.5) and exclude the joint +7.7.
+
+## 2026-12-02 — iNat pixel sum: land fraction (spec rewrite only; NO code change, per Roland)
+- **Record:** each 5 km sub-cell's land fraction f_k = share of the 1 km land pixels (elevation.tif non-NA; elevation.tif
+  is the source of the brick's 5 km land mask) inside the sub-cell, projected to the 1 km lattice nested in the v3 5 km
+  grid and averaged over 5 x 5 blocks (steps of 1/25). refit_v3/land_fraction.R ->
+  /share/rwkays/rwkays/refit_v3/land_fraction/land_fraction_5km.tif. Elevation covers lakes and Canada/Mexico, so f < 1
+  marks sea coasts (and DEM edges) only; border sub-cells are full land under this mask.
+- **Optional weight (spec text):** the cell50 intensity is currently mu = exp(theta0 + theta1 * log(sum_k lambda_k) + ...),
+  each land sub-cell counting fully. The optional version weights each sub-cell by its land area:
+  log(sum_k exp(log lambda_k + log f_k)), i.e. an offset log(f_k) per sub-cell inside the log-sum-exp. A sub-cell with
+  f_k = 0 is excluded (none exist: every kept sub-cell has a land centre). Off by default; turning it on changes only
+  coastal cell50s.
+- **Coyote (v3 pilot bundle):** 318,361 sub-cells; 2,244 partly land (f < 1); **316 less than half land**; none zero.
+  Partial f: median 0.80 (range 0.08-0.96). 243 of 3,289 cell50s hold any partial sub-cell; in 62 the land-area sum is
+  below 90% of the sub-cell count.
