@@ -452,3 +452,18 @@ Seconds per iteration, measured from the smoke runs:
 - **Pilot addition:** California ground squirrel, versions c and camonly, same settings as the other four
   (12 chains x 150,000 + 10,000 burn-in). No v3 bundle existed; built with v3_bundle_sbatch.sh as the other four.
   build_v3_pilot_dirs.R / build_dirs_sbatch.sh now take VERSIONS (default all four).
+
+## 2026-12-02 — CGS v3 bundle (2237029): built, Step 4 STOP -> CGS pilot HALTED pending Roland
+- Bundle: nsite 1995 (224 detecting), ncell50 234, iNat records 26,921 (window), assert_shared_scales PASSED;
+  1 camera on in_l48 = 0 (kept); 232 of 21,276 iNat sub-cells on in_l48 = 0 (1.09%).
+- Step 4: camera max |r| 0.800 (log_pop vs log_pop_sq; 0.8004 > 0.8), max VIF 6.97 (CWD);
+  iNat max |r| 0.873 (MWMT vs CWD), max VIF 8.86 (CWD). No VIF > 10.
+- Not covered by the 11-26 chipmunk ruling (that was MWMT-MCMT, both spatially varying fields); here each pair involves
+  a fixed effect. No run dirs built, no chains submitted.
+
+## 2026-12-02 — coyote urban-rural screen (2237088), v3 version-c bundle, 2021-2025, national
+- hp = bundle pop50 averaged to cell100, centred; urban-third minus rural-third spread 1.437 units.
+- all: camera +2.78 [-4.32, +9.88] (nAGQ=0 fallback), iNat +0.06 [-2.19, +2.30]; NOT ASSESSED (diff spans +/-10).
+- drop 10 most urban cell100s: camera +5.21 [-2.90, +13.33], iNat -1.02 [-3.60, +1.57]; NOT ASSESSED.
+- drop 10 highest-deployment cell50s: camera +1.45 [-5.72, +8.61].
+- 21 projects, 7 spanning >= 2 years; Spearman(year, hp) 0.15.
