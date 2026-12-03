@@ -11,9 +11,13 @@
 # =============================================================================
 suppressMessages(library(data.table))
 D <- "/Users/rwkays/claude_code/data_integration_arielle/raw_cam_data_v4"
-OUT <- file.path(D, "detection_covariates_v4_std.csv"); OSC <- file.path(D, "detection_covariates_v4_std_scaling.csv")
+# 2026-12-03 v2 (Roland): canopy = canopy_glad2019_m (GLAD 2019 forest height, Potapov et al. 2021, GEDI_NAM_v27, pixel
+# value at the camera -- the product and method of 01_Prep_UMFs.R), NOT canopy_m (ETH). v1 output (ETH) is superseded.
+CANOPY <- Sys.getenv("CANOPY", "canopy_glad2019_m"); TAG <- Sys.getenv("TAG", "std_v2")
+OUT <- file.path(D, paste0("detection_covariates_v4_", TAG, ".csv")); OSC <- file.path(D, paste0("detection_covariates_v4_", TAG, "_scaling.csv"))
 if (file.exists(OUT) || file.exists(OSC)) stop("exists, refusing to overwrite")
 cv <- fread(file.path(D, "detection_covariates_v4.csv"), colClasses = list(character = c("project_id", "deployment_id")))
+cv[, canopy_eth_m := canopy_m]; cv[, canopy_m := get(CANOPY)]; cat("canopy column:", CANOPY, "\n")
 dp <- fread(file.path(D, "combined_deployments_v4.csv"), colClasses = list(character = c("project_id", "deployment_id")))
 gc <- fread(file.path(D, "covariates_v4_deployments.csv"), select = c("project_id", "deployment_id", "latitude", "longitude", "x_5070", "y_5070"),
             colClasses = list(character = c("project_id", "deployment_id")))
@@ -38,6 +42,6 @@ cv[, log_roaddist_scaled := (log_roaddist - sc$mean[2]) / sc$sd[2]]
 cat("canopy missing:", na0, "; imputed by cell median:", cv[canopy_imputed == "cell median", .N],
     "; by overall median (", round(overall, 2), "m):", cv[canopy_imputed == "overall median", .N], "\n")
 cat("road at the 20 km cap:", cv[road_m >= 20000, .N], "\n"); print(sc)
-fwrite(cv[, .(project_id, deployment_id, latitude, longitude, source, canopy_m, canopy_imputed, road_m, log_roaddist,
+fwrite(cv[, .(project_id, deployment_id, latitude, longitude, source, canopy_m, canopy_source = CANOPY, canopy_imputed, road_m, log_roaddist,
               canopy_height_scaled, log_roaddist_scaled)], OUT)
 fwrite(sc, OSC)

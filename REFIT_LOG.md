@@ -571,3 +571,23 @@ Seconds per iteration, measured from the smoke runs:
   - new log road vs old `log_roaddist_scaled` (the field the fits used): Pearson 0.599, Spearman 1.000;
   - new log road vs old `roaddist_scaled`: Pearson 0.991, Spearman 1.000.
   Same GRIP4 roads (rank correlation 1); the 0.60 confirms the old fitted field was linear distance (name swap).
+
+## 2026-12-03 — v4 detection covariates v2: GLAD canopy (Roland); road distance LOG
+- **Road distance (Roland):** v4 uses the LOG, log_roaddist. All v2u and v3 fits used LINEAR road distance (km,
+  standardised), because 01_Prep_UMFs.R stores dist_to_road in the umflist field named log_roaddist_scaled (lines
+  276-278) and the pipeline reads that field. **v4 changes the camera detection model on this point.**
+- **Canopy (Roland):** canopy_glad2019_m = GLAD 2019 forest height (Potapov et al. 2021, EE asset
+  users/potapovpeter/GEDI_V27/GEDI_NAM_v27), pixel value at the camera -- the product and method behind
+  Forest_height_2019_NAM.tif. canopy_m (ETH) is no longer used. 0 missing, so no imputation.
+  refit_v4/v4_detection_covariates.R (CANOPY env, TAG std_v2) -> raw_cam_data_v4/detection_covariates_v4_std_v2.csv.
+  The ETH v1 file (detection_covariates_v4_std.csv) is superseded.
+- Standardised over the 79,360 v4 deployments: canopy mean 12.496 m, SD 10.243; log_roaddist mean 6.878, SD 1.783.
+- umflist check on GLAD (job 2289472; 24,747 matched): canopy Pearson **0.890**, Spearman 0.964 -- BELOW Roland's 0.95
+  gate, so item 4 is NOT built; reported. Road: new log vs old roaddist_scaled (the log) Pearson 0.991, Spearman 1.000.
+- Diagnosis (refit_v4/v4_canopy_diag.R, job 2289591; /share/.../refit_v4/canopy_diag_disagree.csv):
+  - 41 old values back-transform to ~103-108 m where GLAD reads 0: the old extraction kept GLAD's non-height codes
+    (101 water, 102 snow/ice, 103 no data) as heights. GLAD v4 here has no value > 100 (codes handled in Roland's
+    extraction). Excluding those 41, Pearson 0.969.
+  - The rest agree only approximately: 41% within 0.5 m, 95% within about +-3 m, 1,375 rows (5.6%) differ by > 5 m,
+    spread over all years (5-9%). Consistent with a different asset version or a small coordinate/registration
+    difference, not one error. Not resolved.
