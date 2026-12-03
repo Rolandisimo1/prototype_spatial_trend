@@ -644,3 +644,7 @@ changes. Year scale centre 2023, SD 1.5811 in both streams.
 - Detecting share of camera sites falls in v4 (coyote 39% -> 36%; deer 80% -> 63%; moose 9.4% -> 12.0% rises;
   chipmunk 14.3% -> 10.8%), consistent with the deer/squirrel split in SIM_LOG (new public WI sites detect less).
 - Run dirs + smoke chains: build_v4_dirs_sbatch.sh job 2290501 (coyote, deer, moose, chipmunk; c + camonly).
+- California ground squirrel (2290027): shared-scale assert PASS; camera max abs(r) 0.792 (rugged-ag), VIF 5.37 (MWMT);
+  iNat 0.859 (MWMT-CWD), VIF 8.69 (CWD) -> Step 4 STOP on the iNat pair only (v3: camera 0.800, iNat 0.873, also STOP).
+  Roland's 2026-12-02 ruling (CGS runs as is) applies; run dirs submitted. Camera sites v3 -> v4 1,995 -> 12,592;
+  detecting 224 -> 754.
