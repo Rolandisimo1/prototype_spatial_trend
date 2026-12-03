@@ -614,3 +614,15 @@ Seconds per iteration, measured from the smoke runs:
 - Reporting: the existing rule in each window separately (joint only if the theta1 interval lies within (0, 1) and
   camera-only does not contradict it). Then the change between windows, 2021-25 trend minus 2016-20 trend, with a 95%
   interval from the posterior draws, using whichever model the rule picks in each window.
+
+## 2026-12-03 — 2016-2020 window: covariate coverage check (before any build)
+- Occupancy covariates (COVSET v3, run_fleet_prep_v3.R lines 337-357): static, from covariates_5km_epsg5070.tif,
+  identical in every year and in both streams (camera sites and iNat sub-cells). No annual layer enters the v3 model,
+  so 2016-2020 uses the same layer vintages as 2021-2025. No gap.
+- iNat grid (output/inat_grids_union_fleet34/, e.g. coyote): cell-year rows 2008-2025; 2016-2020 have 1,832, 2,144,
+  2,455, 2,640, 2,817 cells with records, against 2,912-3,047 in 2021-2025. No gap.
+- Camera prep (prep_camera_sites.R) extracts the annual covar bricks Raster_bricks/raster_brick_<year>.tif only to
+  screen site completeness; 2008-2025 exist. No gap. v4 deployments from 2004-2007 and 2026 fall outside the bricks
+  and are excluded from umflist_v4_2008_2025.RDS (neither window uses them).
+- Open point for the 2016-2020 build: the centring constant C. The rule is the ridge slope of a version-c fit in the
+  same window; no 2016-2020 joint fit exists yet. To be settled when 2016-2020 version c is built.
