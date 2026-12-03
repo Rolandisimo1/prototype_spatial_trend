@@ -597,3 +597,20 @@ Seconds per iteration, measured from the smoke runs:
   deployments whose old value came from the old extraction reading GLAD's 101-103 codes (water / snow-ice / no data)
   as tree heights. v4 is right on those. The remaining +-3 m scatter (95% of deployments; 5.6% differ by > 5 m) is
   logged as a probable difference in layer version or pixel alignment. Item 4 pilot bundles: GO.
+
+## 2026-12-03 — Roland: second trend window 2016-2020 (decision)
+- Windows: 2021-2025 (main) and 2016-2020: back to back, no shared year. NOT 2022-2026: 2026 has 2,564 v4 deployments
+  against 11,157 in 2025.
+- Each window: the 25-species fleet camera-only AND version c, same v4 data, embargo guard, feature_class and detection
+  covariates (GLAD canopy, log road) in both.
+- Per-window scaling: year standardised, C centred and the iNat population term set within each window's own calendar
+  years (the Krishna year-scale fix). Before building 2016-2020: confirm the occupancy and iNat covariates, including
+  any annual layers, cover 2016-2020; report gaps, do not fill them.
+- Order: 2021-25 pilots and 2021-25 camera-only fleet first; then 2016-20 camera-only; then 2016-20 version c.
+  2021-25 has priority on Hazel.
+- Thin species in 2016-20 (23,715 deployments vs 46,773): fit all 25. Wolf, kit fox, rock squirrel, California ground
+  squirrel, woodchuck, fisher and moose have 50-304 detecting deployment-years there. Report any that fail convergence
+  or give intervals wider than +-20 %/yr; never drop silently.
+- Reporting: the existing rule in each window separately (joint only if the theta1 interval lies within (0, 1) and
+  camera-only does not contradict it). Then the change between windows, 2021-25 trend minus 2016-20 trend, with a 95%
+  interval from the posterior draws, using whichever model the rule picks in each window.
