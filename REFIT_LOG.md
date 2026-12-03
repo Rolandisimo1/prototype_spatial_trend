@@ -626,3 +626,21 @@ Seconds per iteration, measured from the smoke runs:
   and are excluded from umflist_v4_2008_2025.RDS (neither window uses them).
 - Open point for the 2016-2020 build: the centring constant C. The rule is the ridge slope of a version-c fit in the
   same window; no 2016-2020 joint fit exists yet. To be settled when 2016-2020 version c is built.
+
+## 2026-12-03 — v4 pilot bundles (2021-2025): checks (jobs 2290023-26; CGS 2290027 still queued)
+refit_v4/v4_bundle_sbatch.sh -> /share/rwkays/rwkays/refit_v4/bundles/<sp>_v4_v3_win5/input_data_<sp>_v4u.RDS.
+Same union iNat grids and pins as v3, so ncell50 and iNat records are identical to the v3 bundles; only the camera side
+changes. Year scale centre 2023, SD 1.5811 in both streams.
+
+| species | shared-scale assert | camera max abs(r), max VIF | iNat max abs(r), max VIF | Step 4 | camera sites v3 -> v4 | detecting v3 -> v4 |
+|---|---|---|---|---|---|---|
+| coyote | PASS | 0.653 (MWMT-rugged), 3.34 | 0.735 (MCMT-MWMT), 5.04 | PASS | 14,200 -> 37,415 | 5,600 -> 13,554 |
+| white-tailed deer | PASS | 0.720 (MCMT-MWMT), 4.33 | 0.768 (MCMT-MWMT), 5.65 | PASS | 12,152 -> 24,726 | 9,678 -> 15,678 |
+| moose | PASS | 0.737 (log_pop_sq-log_pop), 7.47 | 0.594 (MWMT-forest_x_mwmt), 5.12 | PASS | 2,351 -> 5,075 | 221 -> 610 |
+| eastern chipmunk | PASS | 0.806 (MCMT-MWMT), 10.75 | 0.865 (MCMT-MWMT), 9.98 | STOP | 7,717 -> 12,145 | 1,101 -> 1,310 |
+
+- Chipmunk stops on MCMT-MWMT as it did in v3 (v3: camera 0.859, VIF 11.00; inat 0.865, VIF 10.67), slightly less
+  collinear now. Roland's ruling of 2026-11-26 ("chipmunk runs as is", option 1) applies; run dirs built.
+- Detecting share of camera sites falls in v4 (coyote 39% -> 36%; deer 80% -> 63%; moose 9.4% -> 12.0% rises;
+  chipmunk 14.3% -> 10.8%), consistent with the deer/squirrel split in SIM_LOG (new public WI sites detect less).
+- Run dirs + smoke chains: build_v4_dirs_sbatch.sh job 2290501 (coyote, deer, moose, chipmunk; c + camonly).
