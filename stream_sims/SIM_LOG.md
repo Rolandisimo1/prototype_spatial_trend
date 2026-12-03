@@ -477,3 +477,12 @@ simulation and is never used as a name here.
 - Depends on the footprint, to rerun: L48 simulation inputs (cam site-years), camera detection moments, the iNat
   reporting exponent (camera slope), Stage 2 recovery and the calibration factors; AF Stage 1 design numbers.
   NOT yet rerun.
+
+## 2026-12-03 — Roland: two footprint scenarios
+- **Scenario "all WI data incl. embargoed"** = every simulation result logged above this entry (old footprint:
+  fleet + open WI with embargoed deployments; Stage 1 numbers, Stage 2 coverage, calibration factors A 1.23 / B 1.17 /
+  C 1.11). Kept as is; NOT rerun.
+- **Scenario "public + released by end 2026"** = the v4 footprint (`R/s1_footprint_v4.R`); all reruns from here on
+  carry this label (output tag `v4`).
+- Order: Atlantic Forest Stage 1 design numbers per species reported before any AF simulation; lower-48 Stage 2
+  coyote and white-tailed deer first; bobcat only after the v4 pilot bundles are queued.
