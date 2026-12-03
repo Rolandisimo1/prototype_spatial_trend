@@ -10,7 +10,7 @@ z <- rbindlist(lapply(dirs, function(d) rbindlist(lapply(list.files(d, pattern =
   x <- readRDS(f); if (is.null(x$sm)) return(NULL)
   rbindlist(lapply(c("A", "B", "C", "N"), function(k) data.table(run = basename(d), sp = x$sp, fit = paste(x$scen, x$rep), tier = k,
     z = (x$sm[[k]]$mean - x$sm[[k]]$true) / x$sm[[k]]$sd)))
-})))))
+}))))
 set.seed(1)
 res <- z[, {
   k <- quantile(abs(z), 0.95) / 1.96; fits <- unique(fit)

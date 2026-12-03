@@ -414,3 +414,28 @@ simulation and is never used as a name here.
 - Fix: centre and rescale within each component; isolated cell ~ N(0, sd). Single-component graphs (coyote, deer, bobcat)
   give exactly the old truth (checked: identical loglam for bobcat and coyote, same seed), so the bobcat runs are unaffected.
 - Stage 2 fisher fits were made on the old truth (spatial s and trend u both affected, mildly). To rerun: fisher prior+REML.
+
+## 2026-12-03 — Stage 2 prior + REML: bobcat confirmation and fisher on the fixed truth; calibration factors
+- Bobcat prior + REML (2195107 at 40G, fill-in 2236725 at 80G): 405 of 500 fits; the other 95 ran out of memory or failed
+  even at 80G (peak RSS 76-84 GB per fit under REML). Fits per scenario: m3 76, m3p5 89, zero 71, p3 86, random 83 --
+  not balanced, so the missing draws may be a non-random subset (larger memory = particular field draws).
+- Fisher prior + REML rerun on the FIXED truth (2242664, VTAG p1r1fix): 500 of 500 fits.
+- 95% coverage (collected locally; results/s2_coverage_*.csv):
+
+| run | A (50 km) | B (100 km) | C (EPA L2) | national |
+|---|---|---|---|---|
+| fisher, old truth (p1r1) | 0.932 | 0.939 | 0.936 | 0.928 |
+| fisher, fixed truth (p1r1fix) | 0.898 | 0.915 | 0.923 | 0.956 |
+| bobcat (p1r1, 405 fits) | 0.898 | 0.912 | 0.948 | 0.951 |
+
+- With the truth bug fixed, Tier A is just below 90% for both species, so Roland's rule applies: calibrate.
+- `R/s2_calibrate.R` had a syntax error (one extra closing parenthesis) and had never run; fixed.
+- Per-tier widening factor k = quantile(|z|, 0.95) / 1.96, bootstrap over fits for its 90% interval
+  (results/s2_calibration_factors_20261203.csv); widened coverage 0.95 by construction:
+
+| tier | fisher k [90% CI] | bobcat k [90% CI] |
+|---|---|---|
+| A | 1.20 [1.18, 1.22] | 1.23 [1.20, 1.26] |
+| B | 1.14 [1.11, 1.16] | 1.17 [1.14, 1.20] |
+| C | 1.11 [1.09, 1.14] | 1.00 [0.98, 1.03] |
+| national | 0.96 [0.89, 1.02] | 0.99 [0.86, 1.05] |
