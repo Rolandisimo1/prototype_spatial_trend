@@ -439,3 +439,10 @@ simulation and is never used as a name here.
 | B | 1.14 [1.11, 1.16] | 1.17 [1.14, 1.20] |
 | C | 1.11 [1.09, 1.14] | 1.00 [0.98, 1.03] |
 | national | 0.96 [0.89, 1.02] | 0.99 [0.86, 1.05] |
+
+## 2026-12-03 — Roland: calibration ADOPTED (larger factor per tier)
+- Interval widening applied to every reported tier interval: **A x1.23, B x1.17, C x1.11, national x1.00**
+  (A, B from bobcat; C from fisher; national none).
+- The bobcat factors come from 405 of 500 fits (95 lost to memory under REML). Its 50 km (Tier A) coverage in the
+  zero-trend scenario, which lost the most fits (71 of 100 kept), is 0.893 -- within the range of the other scenarios
+  (m3 0.901, m3p5 0.893, p3 0.905, random 0.898), so the losses show no sign of biasing the factor.
