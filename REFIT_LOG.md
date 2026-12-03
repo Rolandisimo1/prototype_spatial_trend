@@ -591,3 +591,9 @@ Seconds per iteration, measured from the smoke runs:
   - The rest agree only approximately: 41% within 0.5 m, 95% within about +-3 m, 1,375 rows (5.6%) differ by > 5 m,
     spread over all years (5-9%). Consistent with a different asset version or a small coordinate/registration
     difference, not one error. Not resolved.
+
+## 2026-12-03 — Roland: build v4 with GLAD canopy as is
+- GLAD 2019 canopy vs umflist canopy_height_scaled: Pearson 0.890 over 24,747 fleet deployments; 0.969 without the 41
+  deployments whose old value came from the old extraction reading GLAD's 101-103 codes (water / snow-ice / no data)
+  as tree heights. v4 is right on those. The remaining +-3 m scatter (95% of deployments; 5.6% differ by > 5 m) is
+  logged as a probable difference in layer version or pixel alignment. Item 4 pilot bundles: GO.
