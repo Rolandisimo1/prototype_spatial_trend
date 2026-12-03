@@ -10,7 +10,7 @@ DST=/usr/local/usrapps/rwkays/conda_envs/nimble_env
 export PATH="$DST/bin:$PATH"; export RUN_ROOT=${RUN_ROOT:-/share/rwkays/rwkays/refit_v3/HPC_r2}; export TMPDIR=/share/rwkays/rwkays/tmp
 # SMOKE=1: short run (NITER 300, NBURNIN 200) written to refit_v3/smoke/<run>/ so it can never block a real chain file
 if [ "${SMOKE:-0}" = 1 ]; then export NITER=300 NBURNIN=200 OUT_DIR=${SMOKE_ROOT:-/share/rwkays/rwkays/refit_v3/smoke_r2}/$SPECIES; mkdir -p $OUT_DIR
-else export NITER=150000 NBURNIN=10000 OUT_DIR=$RUN_ROOT/$SPECIES; fi
+else export NITER=${CHAIN_NITER:-150000} NBURNIN=${CHAIN_NBURNIN:-10000} OUT_DIR=$RUN_ROOT/$SPECIES; fi
 echo "node: $(hostname)  start: $(date)  OUT_DIR: $OUT_DIR"
 "$DST/bin/Rscript" $RUN_ROOT/$SPECIES/HPC_run_model_single_v3.R
 RC=$?; echo "exit: $RC  end: $(date)"; exit $RC

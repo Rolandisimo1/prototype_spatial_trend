@@ -526,3 +526,13 @@ Seconds per iteration, measured from the smoke runs:
 - **Coyote (v3 pilot bundle):** 318,361 sub-cells; 2,244 partly land (f < 1); **316 less than half land**; none zero.
   Partial f: median 0.80 (range 0.08-0.96). 243 of 3,289 cell50s hold any partial sub-cell; in 62 the land-area sum is
   below 90% of the sub-cell count.
+
+## 2026-12-03 — item 3 check run: version c shortened (Roland)
+- Smoke chains (smoke_r3) all passed. 40 chains submitted (check_r3_submitted.txt) on 12-03 morning -- late: the overnight
+  watcher hung on Hazel's expired 2FA session.
+- Roland: version c for coyote and deer at 10,000 burn-in + 40,000 samples, 4 chains each. The 3 pending deer chains were
+  cancelled; the 5 already running (coyote 1-4, deer 1; ~15 min in, nothing written) were cancelled after Roland's OK.
+  Resubmitted 2275287-94 (check_r3_c40k_submitted.txt): coyote 2-00:00:00, deer 1-16:00:00 (smoke s/iter x 50,000 x 1.4
+  + 1 h build), 32G. run_v3_chain_sbatch.sh takes CHAIN_NITER / CHAIN_NBURNIN (default 150000 / 10000).
+- Camera-only (4 chains each) and CGS (12 + 12) stay at 150,000 + 10,000.
+- Stage 2 calibration adopted (SIM_LOG 12-03): A x1.23, B x1.17, C x1.11, national x1.00.
