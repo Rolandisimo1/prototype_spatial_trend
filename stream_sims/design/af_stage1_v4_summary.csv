@@ -1,0 +1,11 @@
+species,scenario,range_source,range_cells,site_years_2016_2025,detecting_site_years_2016_2025,detecting_site_years_2021_2025,years_with_detection,detecting_cells_any_year,cells_detecting_in_ge3_years
+Cerdocyon thous,old,IUCN Cerdocyon thous,461,4399,679,538,10,75,27
+Cerdocyon thous,v4,IUCN Cerdocyon thous,461,1556,282,153,9,42,8
+Dicotyles tajacu,old,IUCN Pecari tajacu,454,4399,1044,958,8,63,25
+Dicotyles tajacu,v4,IUCN Pecari tajacu,454,1556,285,200,8,39,10
+Guerlinguetus brasiliensis,old,IUCN Sciurus aestuans,461,4399,361,358,7,40,17
+Guerlinguetus brasiliensis,v4,IUCN Sciurus aestuans,461,1556,130,128,6,30,3
+Puma concolor,old,IUCN Puma concolor,461,4399,1073,1046,9,69,28
+Puma concolor,v4,IUCN Puma concolor,461,1556,277,252,9,38,15
+Panthera onca,old,IUCN Panthera onca,74,3107,202,197,7,15,7
+Panthera onca,v4,IUCN Panthera onca,74,1135,59,54,5,10,2

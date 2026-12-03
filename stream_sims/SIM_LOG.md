@@ -486,3 +486,25 @@ simulation and is never used as a name here.
   carry this label (output tag `v4`).
 - Order: Atlantic Forest Stage 1 design numbers per species reported before any AF simulation; lower-48 Stage 2
   coyote and white-tailed deer first; bobcat only after the v4 pilot bundles are queued.
+
+## 2026-12-03 — Atlantic Forest Stage 1 design numbers, "public + released by end 2026" vs "all WI incl. embargoed"
+`R/af_stage1_v4.R` -> design/af_stage1_v4_by_species_year.csv, design/af_stage1_v4_summary.csv. Range = IUCN polygon
+(any overlap with the cell); site = camera location (4 dp); detecting site-year = >= 1 WI event of the species in the
+sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
+- Camera network (v4 / old): cells 2022 41/42, 2023 29/42, 2024 28/57, 2025 36/76; sites 2022 547/631, 2023 151/667,
+  2024 124/1,186, 2025 249/1,361. 2016 has 1 site.
+
+| species | range cells | detecting site-years 2016-25 (v4 / old) | 2021-25 (v4 / old) | detecting cells (v4 / old) | cells detecting in >= 3 yrs (v4 / old) |
+|---|---|---|---|---|---|
+| Cerdocyon thous | 461 | 282 / 679 | 153 / 538 | 42 / 75 | 8 / 27 |
+| Dicotyles tajacu | 454 | 285 / 1,044 | 200 / 958 | 39 / 63 | 10 / 25 |
+| Guerlinguetus brasiliensis | 461 | 130 / 361 | 128 / 358 | 30 / 40 | 3 / 17 |
+| Puma concolor | 461 | 277 / 1,073 | 252 / 1,046 | 38 / 69 | 15 / 28 |
+| Panthera onca | 74 | 59 / 202 | 54 / 197 | 10 / 15 | 2 / 7 |
+
+- v4 detecting site-years per year 2022 -> 2025: fox 97, 20, 8, 24; peccary 99, 49, 17, 25; squirrel 84, 15, 2, 24;
+  puma 139, 36, 26, 33; jaguar 30, 12, 0, 0.
+- Judgement (reported to Roland before any AF simulation): jaguar is clearly too sparse under v4 (no detection in
+  2024 or 2025; 2 cells detected in 3+ years). The squirrel is marginal (2 detecting site-years in 2024, 3 cells in
+  3+ years). The other three keep a 2022 peak and then 8-49 detecting site-years a year, so any v4 AF trend rests
+  mostly on one year's network. No AF simulation run.
