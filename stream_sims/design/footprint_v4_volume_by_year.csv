@@ -1,0 +1,51 @@
+year,region,footprint,deployments,sites,nights,cells
+2016,AF,old: all WI incl. embargoed,17,17,424,3
+2017,AF,old: all WI incl. embargoed,159,64,3786,4
+2018,AF,old: all WI incl. embargoed,208,200,7938,9
+2019,AF,old: all WI incl. embargoed,125,124,2903,6
+2020,AF,old: all WI incl. embargoed,80,76,2505,9
+2021,AF,old: all WI incl. embargoed,149,73,7821,13
+2022,AF,old: all WI incl. embargoed,676,631,50753,42
+2023,AF,old: all WI incl. embargoed,787,667,51573,42
+2024,AF,old: all WI incl. embargoed,1642,1186,123732,57
+2025,AF,old: all WI incl. embargoed,1913,1361,138311,76
+2016,AF,v4: public + released by end 2026,1,1,32,1
+2017,AF,v4: public + released by end 2026,114,43,2809,3
+2018,AF,v4: public + released by end 2026,208,200,7938,9
+2019,AF,v4: public + released by end 2026,125,124,2903,6
+2020,AF,v4: public + released by end 2026,69,69,1900,7
+2021,AF,v4: public + released by end 2026,64,48,5583,12
+2022,AF,v4: public + released by end 2026,583,547,43592,41
+2023,AF,v4: public + released by end 2026,155,151,9722,29
+2024,AF,v4: public + released by end 2026,150,124,10677,28
+2025,AF,v4: public + released by end 2026,269,249,17947,36
+2016,L48,old: fleet + open WI incl. embargoed,3941,2665,147662,200
+2017,L48,old: fleet + open WI incl. embargoed,6542,4563,220978,275
+2018,L48,old: fleet + open WI incl. embargoed,7215,5219,271995,255
+2019,L48,old: fleet + open WI incl. embargoed,9038,6789,413617,319
+2020,L48,old: fleet + open WI incl. embargoed,7306,5156,423980,290
+2021,L48,old: fleet + open WI incl. embargoed,15646,7880,827234,409
+2022,L48,old: fleet + open WI incl. embargoed,14466,8111,936578,405
+2023,L48,old: fleet + open WI incl. embargoed,23159,12634,1483848,574
+2024,L48,old: fleet + open WI incl. embargoed,26579,17041,1969274,811
+2025,L48,old: fleet + open WI incl. embargoed,29168,16854,1669742,859
+2016,L48,old: public only,3731,2577,139453,196
+2017,L48,old: public only,6248,4386,209555,268
+2018,L48,old: public only,6802,4947,246523,237
+2019,L48,old: public only,8645,6558,390385,308
+2020,L48,old: public only,6784,4832,380396,270
+2021,L48,old: public only,14931,7485,759945,364
+2022,L48,old: public only,12016,6751,662396,367
+2023,L48,old: public only,11627,6810,587208,423
+2024,L48,old: public only,14106,9338,841980,589
+2025,L48,old: public only,14477,10012,758911,651
+2016,L48,v4,2542,1421,84926,108
+2017,L48,v4,4349,2472,143859,194
+2018,L48,v4,4847,3059,162703,177
+2019,L48,v4,6604,4919,264501,282
+2020,L48,v4,5327,3881,217486,247
+2021,L48,v4,8660,4098,413628,292
+2022,L48,v4,8166,4854,412425,317
+2023,L48,v4,7992,5022,385467,343
+2024,L48,v4,10722,7131,554710,533
+2025,L48,v4,11132,7858,547570,547

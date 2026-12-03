@@ -446,3 +446,34 @@ simulation and is never used as a name here.
 - The bobcat factors come from 405 of 500 fits (95 lost to memory under REML). Its 50 km (Tier A) coverage in the
   zero-trend scenario, which lost the most fits (71 of 100 kept), is 0.893 -- within the range of the other scenarios
   (m3 0.901, m3p5 0.893, p3 0.905, random 0.898), so the losses show no sign of biasing the factor.
+
+## 2026-12-03 — Item 5: camera footprints switched to public + released by end 2026 (Roland)
+- `R/s1_footprint_v4.R`. Lower 48 = the v4 deployments (raw_cam_data_v4; embargo guard re-checked: every
+  embargoed_after_2026 row is Snapshot USA 2025, kept by Roland). Atlantic Forest = WI deployments in the kept 50 km
+  AF cells, same flags and mid-window year as footprints/af/scripts/s2_cam_deps.R, minus those on
+  embargoed_deployments.csv ending after 2026-12-31 or undated (1,145 undated rows on the list), matched on project +
+  deployment name (4,768) and then on the name with punctuation and leading zeros removed (325 more). 501 AF
+  deployments whose embargo ends by 2026-12-31 are kept.
+- Outputs: footprints/l48/l48_cam_site_years_v4.csv, l48_cam_by_year_v4.csv, footprints/af/af_cam_by_cell_year_v4.csv,
+  af_cam_by_year_v4.csv, design/footprint_v4_volume_by_year.csv. The old files are untouched.
+- Camera-nights per year (thousands), old footprint -> v4:
+
+| year | L48 old (all) | L48 old (public) | L48 v4 | AF old | AF v4 |
+|---|---|---|---|---|---|
+| 2016 | 148 | 139 | 85 | 0.4 | 0.03 |
+| 2017 | 221 | 210 | 144 | 3.8 | 2.8 |
+| 2018 | 272 | 247 | 163 | 7.9 | 7.9 |
+| 2019 | 414 | 390 | 265 | 2.9 | 2.9 |
+| 2020 | 424 | 380 | 217 | 2.5 | 1.9 |
+| 2021 | 827 | 760 | 414 | 7.8 | 5.6 |
+| 2022 | 937 | 662 | 412 | 50.8 | 43.6 |
+| 2023 | 1,484 | 587 | 385 | 51.6 | 9.7 |
+| 2024 | 1,969 | 842 | 555 | 123.7 | 10.7 |
+| 2025 | 1,670 | 759 | 548 | 138.3 | 17.9 |
+
+- Cells with a camera, 2025: L48 859 -> 547; AF 76 -> 36. Deployments 2025: L48 29,168 -> 11,132; AF 1,913 -> 269.
+- L48 v4 sits ~30% below the old public-only count as well: v4 also drops baited, targeted-placement and >2-yr
+  deployments, which the old footprint kept.
+- Depends on the footprint, to rerun: L48 simulation inputs (cam site-years), camera detection moments, the iNat
+  reporting exponent (camera slope), Stage 2 recovery and the calibration factors; AF Stage 1 design numbers.
+  NOT yet rerun.
