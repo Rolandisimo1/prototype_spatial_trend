@@ -3,8 +3,8 @@ SS_DIR <- Sys.getenv("SS_DIR", "/Users/rwkays/claude_code/data_integration_ariel
 source(file.path(SS_DIR, "R/sim_core.R")); tmb_dll()
 sp <- Sys.getenv("SP", "fisher"); nrep <- as.integer(Sys.getenv("NREP", "5")); rep0 <- as.integer(Sys.getenv("REP_FROM", "1")); scens <- strsplit(Sys.getenv("SCENS", "m3,m3p5,zero,p3"), ",")[[1]]
 OUT <- Sys.getenv("OUT"); dir.create(OUT, showWarnings = FALSE, recursive = TRUE); seed0 <- as.integer(Sys.getenv("SEED0", "1000"))
-inp <- readRDS(file.path(SS_DIR, "inputs", paste0(sp, "_l48.rds")))
-mom <- fread(file.path(SS_DIR, "design/cam_moments_l48.csv"))[species == sp]
+inp <- readRDS(file.path(SS_DIR, Sys.getenv("IN_DIR", "inputs"), paste0(sp, "_l48.rds")))   # IN_DIR / MOM_FILE: footprint scenario (2026-12-03)
+mom <- fread(file.path(SS_DIR, Sys.getenv("MOM_FILE", "design/cam_moments_l48.csv")))[species == sp]; stopifnot(nrow(mom) == 1)
 bp <- fread(file.path(SS_DIR, "design/inat_bpop_l48.csv"))[species == sp, b_pop]
 ALL_SCEN <- c(names(SCEN_PCT), "random")
 for (sc in scens) for (k in rep0 - 1L + seq_len(nrep)) {

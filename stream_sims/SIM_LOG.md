@@ -508,3 +508,40 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
   2024 or 2025; 2 cells detected in 3+ years). The squirrel is marginal (2 detecting site-years in 2024, 3 cells in
   3+ years). The other three keep a 2022 peak and then 8-49 detecting site-years a year, so any v4 AF trend rests
   mostly on one year's network. No AF simulation run.
+
+## 2026-12-03 — Camera detection rate (m1) fall under v4: deer and eastern gray squirrel (Roland's question)
+`R/cam_moments_split_v4.R` -> design/cam_moments_split_v4.csv (Wilson 95% intervals).
+- Both the old and the v4 moments were ALREADY computed on site-years inside the species' range (sites from the
+  species' camera table, cut to its union range cells). So the queued coyote and deer Stage 2 runs (2290162-63,
+  design/cam_moments_l48_v4.csv) use the within-range rate; no resubmission.
+- Deer, m1: old 0.797; v4 0.611 [0.606, 0.616]. v4 current-fleet site-years 0.799 [0.792, 0.806] (= old); new public
+  WI 0.484 [0.477, 0.490]. Interior cells: fleet 0.824, new WI 0.597. Edge cells (< 8 in-range neighbours, incl.
+  coast): fleet 0.645, new WI 0.153. New WI site-years sit in edge cells more often (26% vs 14%).
+- Eastern gray squirrel, m1: old 0.545; v4 0.417 [0.411, 0.423]. Fleet 0.544, new WI 0.322. Interior: fleet 0.575,
+  new WI 0.455. Edge: fleet 0.407, new WI 0.147. Edge share: new WI 43% vs fleet 18%.
+- Which explanation holds: mostly LOWER DETECTION WITHIN RANGE at the new public WI sites, with edge position second.
+  Giving the new WI sites the fleet's edge share would raise their m1 only to 0.535 (deer; actual 0.484, fleet 0.799)
+  and 0.400 (squirrel; actual 0.322, fleet 0.544): about 0.05 and 0.08 of the 0.32 and 0.22 gaps.
+- Not missing data: 99.6% (deer) and 99.4% (squirrel) of new WI site-years carry at least one sequence, against
+  100% / 99.9% for the fleet. Deer sequences on these deployments by event basis: fleet 458,600, WI image-built
+  163,248, WI sequence 160,450.
+
+## 2026-12-03 — Atlantic Forest: Roland runs all five species; detection moments with uncertainty
+- Roland: run fox, peccary, puma, jaguar and Brazilian squirrel. Jaguar and the squirrel fill the low-density and
+  small-arboreal slots; as with the howler, a failed current-data baseline is a finding, and parity and the
+  extra-year scenario show whether more effort rescues them.
+- `R/af_moments_v4.R` -> design/af_moments_v4.csv. m1 = share of in-range site-years with a detection; m2 = detection
+  days / camera-nights; 95% intervals from 2,000 bootstrap resamples of range cells (site-years cluster in cells).
+
+| species | scenario, 2021-25 | cells | site-years | detecting | m1 [95%] | m2 [95%] |
+|---|---|---|---|---|---|---|
+| jaguar | v4 | 36 | 769 | 54 | 0.070 [0.016, 0.142] | 0.0027 [0.0004, 0.0059] |
+| jaguar | old | 46 | 2,720 | 197 | 0.072 [0.024, 0.134] | 0.0022 [0.0005, 0.0045] |
+| Brazilian squirrel | v4 | 73 | 1,119 | 128 | 0.114 [0.078, 0.150] | 0.0032 [0.0019, 0.0045] |
+| Brazilian squirrel | old | 100 | 3,918 | 358 | 0.091 [0.063, 0.118] | 0.0027 [0.0016, 0.0038] |
+| crab-eating fox | v4 | 73 | 1,119 | 153 | 0.137 [0.095, 0.183] | 0.0076 [0.0040, 0.0119] |
+| collared peccary | v4 | 73 | 1,119 | 200 | 0.179 [0.124, 0.229] | 0.0077 [0.0052, 0.0103] |
+| puma | v4 | 73 | 1,119 | 252 | 0.225 [0.171, 0.276] | 0.0079 [0.0052, 0.0110] |
+
+- The v4 rates match the old ones within their intervals: under v4 the AF network is smaller, not less detecting.
+- AF simulation inputs do not exist yet (Stage 2 so far is lower 48 only); building them is next for the AF runs.

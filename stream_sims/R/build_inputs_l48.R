@@ -15,7 +15,10 @@
 suppressPackageStartupMessages({ library(data.table); library(terra) })
 HOME <- "/Users/rwkays/claude_code"; DA <- file.path(HOME, "data_integration_arielle")
 SS <- file.path(DA, "stream_sims_wt/stream_sims"); FP <- file.path(SS, "footprints/l48")
-dir.create(file.path(SS, "inputs"), showWarnings = FALSE)
+# 2026-12-03 footprint scenarios: CAM_FILE (default l48_cam_site_years.csv = "all WI data incl. embargoed") and IN_DIR
+# (default inputs). The "public + released by end 2026" scenario: CAM_FILE=l48_cam_site_years_v4.csv IN_DIR=inputs_v4.
+CAM_FILE <- Sys.getenv("CAM_FILE", "l48_cam_site_years.csv"); IN_DIR <- Sys.getenv("IN_DIR", "inputs")
+dir.create(file.path(SS, IN_DIR), showWarnings = FALSE)
 YRS <- 2016:2025; X0 <- -2925000; Y0 <- 3260000; RES <- 50000
 spp <- commandArgs(TRUE); if (!length(spp)) spp <- c("coyote", "white-tailed_deer", "eastern_gray_squirrel", "bobcat", "fisher")
 
@@ -42,7 +45,7 @@ ig <- fread(file.path(FP, "inat_grids/fleet34_inat_grid_union_fisherbuild_202610
 grid <- unique(ig[, .(cell50, cell100, x50, y50)])
 grid[, `:=`(col = round((x50 - X0) / RES - 0.5), row = round((Y0 - y50) / RES - 0.5))]
 units <- fread(file.path(FP, "l48_cell50_units.csv"))[, .(cell50, l2code, l2name)]
-cam_all <- fread(file.path(FP, "l48_cam_site_years.csv"))
+cam_all <- fread(file.path(FP, CAM_FILE))
 
 for (sp in spp) {
   u <- fread(file.path(FP, "union_cells", paste0(sp, "_union_cells.csv")))
@@ -70,7 +73,8 @@ for (sp in spp) {
   E[is.na(E)] <- 0; O[is.na(O)] <- 0
   out <- list(species = sp, region = "L48", years = YRS, cells = cells, adj = adj, cam = cam, inat_E = E, inat_obs = O,
               glm = glm, built = format(Sys.time()))
-  saveRDS(out, file.path(SS, "inputs", paste0(sp, "_l48.rds")))
+  out$cam_file <- CAM_FILE; fo <- file.path(SS, IN_DIR, paste0(sp, "_l48.rds")); if (IN_DIR != "inputs" && file.exists(fo)) stop("exists: ", fo)
+  saveRDS(out, fo)
   cat(sprintf("%s: I=%d cells, %d islands-free? %s, cam site-years %d (public %d), iNat records %d, effort %d\n", sp,
               nrow(cells), 0, all(lengths(adj) > 0), nrow(cam), sum(cam$public), sum(O), sum(E)))
 }
