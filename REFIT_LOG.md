@@ -536,3 +536,23 @@ Seconds per iteration, measured from the smoke runs:
   + 1 h build), 32G. run_v3_chain_sbatch.sh takes CHAIN_NITER / CHAIN_NBURNIN (default 150000 / 10000).
 - Camera-only (4 chains each) and CGS (12 + 12) stay at 150,000 + 10,000.
 - Stage 2 calibration adopted (SIM_LOG 12-03): A x1.23, B x1.17, C x1.11, national x1.00.
+
+## 2026-12-03 — v4 camera dataset (public WI + released by end 2026): items 1-3
+- **Item 1, HOLD:** no camera-only fleet fit on the old camera data; the fleet runs on v4
+  (raw_cam_data_v4/combined_deployments_v4.csv, 79,360 deployments). The item 3 check run and the CGS pilot finish as they are.
+- **Item 2, embargo check on v4 (read locally):** access public 72,711; not in WI export 2,752; released_by_end2026 838;
+  embargoed_after_2026 3,059 -- all with access_note "own project (Snapshot USA 2025), embargo lifted by PI";
+  embargo_undated 0. So the guard passes. Guard code goes into the v4 bundle builder (not yet written).
+- **Item 3, detection covariates: BLOCKED on missing layers.**
+  - Script: Data_prep/01_Prep_UMFs.R is NOT on Hazel; it is in Arielle's codebase.zip
+    (~/Documents/writing/mam_trends_data_integration/ncsudatafusionfinalreport/codebase.zip). Ben Goldstein's older
+    P1_process_CT.R only reads finished Canopy_height / log_roaddist columns.
+  - Method (lines 41-93): canopy height = terra::extract of Forest_height_2019_NAM.tif at the camera point (lon/lat);
+    road distance = sf::st_distance to the nearest segment (st_nearest_feature) of GRIP4_region1.shp, both in EPSG:5070,
+    in km; log taken after; each standardised with scale() over ALL CONUS deployments in combined_deployments_all.csv.
+  - **Name swap (lines 276-278):** the umflist field `log_roaddist_scaled` = dist_to_road (LINEAR km, standardised) and
+    `roaddist_scaled` = the log. The pipeline (pipeline_helper*.R) uses `log_roaddist_scaled`, so every fit so far,
+    v2u and v3, used LINEAR road distance under the name log_roaddist. Confirmed in the coyote v2u cache: skew 5.46,
+    min -0.54, max 9.63 SD (job 2288774); canopy skew 0.58.
+  - Layers: Forest_height_2019_NAM.tif and GRIP4_region1.shp are on neither Hazel (/rsstu NSFiSDMs, /share, /home)
+    nor the laptop (Spotlight). Stopped here per Roland's instruction; asked for the layers and for log vs linear.
