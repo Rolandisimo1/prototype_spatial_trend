@@ -556,3 +556,18 @@ Seconds per iteration, measured from the smoke runs:
     min -0.54, max 9.63 SD (job 2288774); canopy skew 0.58.
   - Layers: Forest_height_2019_NAM.tif and GRIP4_region1.shp are on neither Hazel (/rsstu NSFiSDMs, /share, /home)
     nor the laptop (Spotlight). Stopped here per Roland's instruction; asked for the layers and for log vs linear.
+
+## 2026-12-03 — v4 item 3 DONE: detection covariates from Roland's file (replaces the Hazel re-extraction)
+- Input raw_cam_data_v4/detection_covariates_v4.csv: canopy_m = ETH 2020 10 m canopy height, mean within 50 m;
+  log_roaddist = log(distance in m to nearest GRIP4 road), capped at 20 km. Roland's answer to the road question: LOG.
+- refit_v4/v4_detection_covariates.R -> raw_cam_data_v4/detection_covariates_v4_std.csv (+ _std_scaling.csv).
+  Joined on project_id + deployment_id + coordinates: the pair alone repeats for 109 keys (39 at different
+  coordinates); with coordinates the join is 1:1 and in the same row order as combined_deployments_v4.csv.
+- Missing canopy 75: 28 took their 5 km cell's median, 47 the overall median (20.06 m). Road: 0 missing; 1,871 at the cap.
+- Standardised over all 79,360 v4 deployments: canopy mean 18.491 m, SD 10.956; log_roaddist mean 6.878 (~970 m), SD 1.783.
+- Check against umflist (24,747 of 24,869 fleet deployments matched on project + deployment + coordinates;
+  refit_v4/v4_detcov_vs_umflist.R, job 2289330; umflist.RDS and umflist_v2.RDS identical results):
+  - canopy vs old canopy_height_scaled: Pearson 0.786, Spearman 0.843 (different product: GLAD 2019 30 m point value);
+  - new log road vs old `log_roaddist_scaled` (the field the fits used): Pearson 0.599, Spearman 1.000;
+  - new log road vs old `roaddist_scaled`: Pearson 0.991, Spearman 1.000.
+  Same GRIP4 roads (rank correlation 1); the 0.60 confirms the old fitted field was linear distance (name swap).
