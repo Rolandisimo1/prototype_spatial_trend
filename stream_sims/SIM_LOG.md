@@ -545,3 +545,15 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
 
 - The v4 rates match the old ones within their intervals: under v4 the AF network is smaller, not less detecting.
 - AF simulation inputs do not exist yet (Stage 2 so far is lower 48 only); building them is next for the AF runs.
+
+## 2026-12-04 — Stage 2 v4 ("public + released by end 2026"): coyote/deer out of memory; resumed at 120 GB; bobcat submitted
+- Jobs 2290162 (coyote) and 2290163 (deer), 90 GB: every task ended OUT_OF_MEMORY or FAILED (killed with no R
+  error at 75-89 GB). 138 tasks peaked at the 89 GB ceiling, several within their first rep, so one rep needs more
+  than 90 GB. These are the first Stage 2 runs for coyote and deer (bobcat p1r1 peaked at 39 GB), so no earlier
+  footprint existed to size from. Finished reps: coyote 125 of 500, deer 106 of 500; they are kept.
+- Resumed in the same run (t02_coverage.R skips any rep whose file exists, so nothing is overwritten): only tasks
+  with missing reps, same settings, --mem=120G (the most a standard compute node gives; 84 nodes of 125 GB, 28 of
+  188 GB), --time=08:00:00, %20. Coyote 96 tasks job 2317542; deer 98 tasks job 2317543. If 120 GB fails, next step
+  is the 28 188-GB nodes.
+- Bobcat v4 submitted now that the pilot work is queued: job 2317549, 60 GB, 08:00:00, 1-100%20, VTAG p1r1_v4,
+  IN_DIR inputs_v4, MOM_FILE design/cam_moments_l48_v4.csv.
