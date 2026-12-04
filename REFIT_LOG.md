@@ -648,3 +648,14 @@ changes. Year scale centre 2023, SD 1.5811 in both streams.
   iNat 0.859 (MWMT-CWD), VIF 8.69 (CWD) -> Step 4 STOP on the iNat pair only (v3: camera 0.800, iNat 0.873, also STOP).
   Roland's 2026-12-02 ruling (CGS runs as is) applies; run dirs submitted. Camera sites v3 -> v4 1,995 -> 12,592;
   detecting 224 -> 754.
+
+## 2026-12-04 — v4 pilot smokes passed; 120 pilot chains submitted
+- Smoke chains (smoke_v4, 300 samples + 200 burn-in): all 10 completed; 300 iterations each, 0 non-finite values,
+  feat_beta (2 elements) and year_beta present. Feature types cover every camera site-year (e.g. coyote trail_road
+  12,564 + none 16,093 + unknown_other 8,758 = 37,415).
+- Smoke speed (s/iter): c: coyote 2.36, deer 1.79, chipmunk 0.98, moose 0.38, CGS 0.30; camonly: coyote 0.73,
+  deer 0.39, chipmunk 0.23, CGS 0.22, moose 0.10. Build + compile: coyote c 56 min, deer c 45 min.
+- Submitted refit_v4/submit_v4_pilot.sh: 5 species x {c, camonly} x 12 chains, 150,000 samples + 10,000 burn-in
+  (prior pilot pattern), root /share/rwkays/rwkays/refit_v4/HPC_v4, jobs 2317400-2317519, record
+  refit_v4/pilot_v4_submitted.txt. Walltime = s/iter x 160,000 x 1.4 + build (coyote c 6-12:00, deer c 5-06:00).
+- Item 3 check run: 38 of 40 chains done; deer c chains 3 and 4 still running (27 h).
