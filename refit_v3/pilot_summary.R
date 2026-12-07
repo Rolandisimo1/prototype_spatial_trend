@@ -17,22 +17,27 @@
 # =============================================================================
 suppressPackageStartupMessages(library(posterior))
 run <- commandArgs(TRUE)[1]; stopifnot(nzchar(run))
-R3 <- "/share/rwkays/rwkays/refit_v3"; RD <- file.path(R3, "HPC_r2", run)
-OD <- file.path(R3, "pilot_summary"); dir.create(OD, showWarnings = FALSE)
+R3 <- "/share/rwkays/rwkays/refit_v3"
+# 2026-12-07: RUN_ROOT / SUMMARY_DIR env (defaults = the v3 pilot) so the v4 pilot (HPC_v4) uses the same code;
+# MIN_CHAINS (default 12) lets a run with a missing chain be summarised (v4 deer camonly: 11 of 12), recorded in meta.
+RD <- file.path(Sys.getenv("RUN_ROOT", file.path(R3, "HPC_r2")), run)
+OD <- Sys.getenv("SUMMARY_DIR", file.path(R3, "pilot_summary")); dir.create(OD, showWarnings = FALSE)
 out <- file.path(OD, paste0(run, ".rds")); if (file.exists(out)) stop("exists, refusing to overwrite: ", out)
 fs <- file.path(RD, sprintf("chain_%s_%d_single.RDS", run, 1:12)); miss <- fs[!file.exists(fs)]
-if (length(miss)) stop(length(miss), " chain files missing, e.g. ", miss[1])
+if (12 - length(miss) < as.integer(Sys.getenv("MIN_CHAINS", "12"))) stop(length(miss), " chain files missing, e.g. ", miss[1])
+if (length(miss)) cat("NOTE: summarising", 12 - length(miss), "of 12 chains; missing:", basename(miss), "\n")
+fs <- fs[file.exists(fs)]
 inp <- readRDS(file.path(RD, paste0("input_data_", run, ".RDS")))
 ysd <- unname(inp$scales$year$cam[2])                 # $scales$year = list(cam = c(centre, sd), inat = c(centre, sd))
 stopifnot(is.numeric(ysd), length(ysd) == 1, ysd > 0, isTRUE(all.equal(ysd, unname(inp$scales$year$inat[2]))))
 THIN <- 10
 full <- list(); thin <- list(); meta <- list()
-for (k in 1:12) {
+for (k in seq_along(fs)) {
   x <- readRDS(fs[k]); s <- x$samples
   keep_full <- intersect(c("year_beta", "total_var_beta", "year_var", "theta1"), colnames(s))
   full[[k]] <- s[, keep_full, drop = FALSE]
   thin[[k]] <- s[seq(THIN, nrow(s), by = THIN), , drop = FALSE]
-  meta[[k]] <- c(chain = k, n = nrow(s), nburnin = x$nburnin, finished = x$finished_at)
+  meta[[k]] <- c(chain = as.integer(sub(".*_(\\d+)_single.RDS$", "\\1", fs[k])), n = nrow(s), nburnin = x$nburnin, finished = x$finished_at)
   rm(x, s); gc(FALSE); cat("read chain", k, format(Sys.time()), "\n")
 }
 cn <- colnames(thin[[1]]); stopifnot(all(vapply(thin, function(m) identical(colnames(m), cn), TRUE)))

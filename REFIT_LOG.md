@@ -674,3 +674,38 @@ changes. Year scale centre 2023, SD 1.5811 in both streams.
 - Item 3 check run: all 40 chains done (deer c3/c4 finished at 28 h). Summary: refit_v3/check_r3_summary.R
   (adapted from pilot_summary.R; adds feat_beta, year_beta draws, CGS posterior correlations log_pop-log_pop_sq and
   MWMT_effect-CWD), array 2368261 -> /share/rwkays/rwkays/refit_v3/check_r3_summary/.
+
+## 2026-12-07 — memory check on running c chains (Roland: project to 150k + save; > ~28 GB -> 64G now)
+- sstat (07:05): memory is IDENTICAL across chains whatever their progress -- coyote c 17.8 GB (bar 20-27 of 55),
+  deer c 14.5 GB (24-29/55), chipmunk c11/c12 10.0 GB (49 and 52/55). NIMBLE allocates the 150,000-sample store at
+  the start of run(), so sampling does not grow; the whole risk is the end step (as.matrix(mvSamples) + WAIC +
+  saveRDS: at least one more copy of a 150,000 x 2,759 matrix = 3.3 GB, likely two or more).
+- Chipmunk c chains 1-10 went from a 10.0 GB flat level to > 16 GB at the save (killed at the 16G limit), so the save
+  adds more than 6.0 GB. sacct records only the final peak of finished chains (AveRSS = MaxRSS), so the increment is
+  being measured on deer camonly chain 6 (flat level vs its siblings' 14.0 GB peak) and re-sampled in ~3 h.
+- Chipmunk c11/c12 (16G, 10.0 GB flat, siblings dead at 16 GB): cancelled at bar 49-52/55 and resubmitted at 32G
+  (2368277-78), per Roland. Logged in pilot_v4_resubmit_20261207.txt.
+
+## 2026-12-07 — v4 pilot summary (Roland): pilot_summary.R on the finished runs
+- pilot_summary.R now takes RUN_ROOT / SUMMARY_DIR / MIN_CHAINS env (defaults = v3 pilot, unchanged behaviour);
+  summarises the chains present (meta records which). Array 2368279 (pilot_summary_v4_sbatch.sh, 7 runs):
+  moose c + camonly, CGS c + camonly, coyote / chipmunk / deer camonly (deer: 11 of 12 chains, chain 6 rerunning).
+  -> /share/rwkays/rwkays/refit_v4/pilot_summary_v4/.
+
+## 2026-12-07 — v3 simulation reruns (launched 2026-11-27): completion
+| array | rows expected | rows written | failures |
+|---|---|---|---|
+| camera-anchored grid 8k (2126430-32) | 720 | 720 | 0 (all status OK) |
+| camera-anchored 20k (2126433) | 320 | 320 | 0 |
+| Tier 1 SMALL (2126429) | 810 | 810 | 0 |
+| Tier 1 VOL + VOL25k (2126427-28) | 1,920 | 1,919 | task 134 TIMEOUT at 9 h; row 1072 missing |
+| Tier 1 RW + RW900 (2126425-26 + fill 2137820) | 2,400 | 2,258 | all 60 RW900 tasks TIMEOUT at 14 h (5-7 of 8 rows each, ~2-2.8 h per fit vs 63 min in the smoke); 142 rows missing, all range 900 |
+- Refills (driver skips written rows; same dirs, nothing overwritten): RW900 2368288 (tasks 241-300, 12 h), VOL row
+  1072 2368289 (task 134, 6 h). Tier 1 collection waits for them; 02k_collect_tier1.R writes tier1_rows.csv into its
+  working dir, so it will run from a new folder.
+- Camera-anchored grid collected: 02l_collect_camanch_v3.R -> sim_results/camanch_v3_{region,rep}_rows.csv,
+  camanch_v3_it20k_{region,rep}_rows.csv, camanch_v3_power_by_trend_detsites.csv, camanch_v3_power80_threshold.csv.
+  - Null regions: mean estimate -0.22 %/yr, 1.0% of intervals exclude 0; coverage 0.99. REAL: bias -1.4 %/yr,
+    coverage 0.917 (pre-fix 0.948); REAL_SPURIOUS 0.883 (0.913). R-hat > 1.05 in 5-8% of region estimates (pre-fix 4-7%).
+  - 80%-power threshold (|true regional trend|, %/yr; logistic fit on 1,517 real-trend regions):
+    50 detecting site-years 45 (pre-fix 37); 100 -> 29 (26); 250 -> 18 (17, extrapolated); 25 -> 80 (57).
