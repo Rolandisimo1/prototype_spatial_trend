@@ -709,3 +709,7 @@ changes. Year scale centre 2023, SD 1.5811 in both streams.
     coverage 0.917 (pre-fix 0.948); REAL_SPURIOUS 0.883 (0.913). R-hat > 1.05 in 5-8% of region estimates (pre-fix 4-7%).
   - 80%-power threshold (|true regional trend|, %/yr; logistic fit on 1,517 real-trend regions):
     50 detecting site-years 45 (pre-fix 37); 100 -> 29 (26); 250 -> 18 (17, extrapolated); 25 -> 80 (57).
+- 08:04 sample: deer camonly chain 6 flat at 6.67 GB from 13 to 64 min; its finished siblings peaked at 14.0 GB, so
+  the end step adds ~7.3 GB (chipmunk: 10.0 GB flat, > 16 at save; consistent). Projected peak at 150k + save:
+  coyote c 17.8 + 7.3 = ~25 GB, deer c 14.5 + 7.3 = ~22 GB (both under the 28 GB line, 32G requested: NOT
+  resubmitted); chipmunk c resubmits ~17 GB of 32G. Coyote/deer c unchanged since 07:05. Re-sample due ~11:15.
