@@ -579,5 +579,5 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
   equivalence check on the overlapping seeds): compile 2368247; coyote 2368248, deer 2368249, bobcat 2368250;
   48G, 08:00:00, 1-100%20, VTAG p1r1_v4s, NMAX_MODE=site, inputs_v4, cam_moments_l48_v4.csv.
 - For Roland (not acted on): the simulated truth has a heavy upper tail at camera sites (coyote up to ~2,000 animals
-  in one camera's area in 1 rep of 40; deer up to ~575/ 2 = ~290 at the 1e-8 bound). Plausibility of the truth tail is a
+  in one camera's area in 1 rep of 40; deer reps reach a global Nmax of 575). Plausibility of the truth tail is a
   design question.
