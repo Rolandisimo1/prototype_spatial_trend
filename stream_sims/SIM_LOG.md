@@ -581,3 +581,21 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
 - For Roland (not acted on): the simulated truth has a heavy upper tail at camera sites (coyote up to ~2,000 animals
   in one camera's area in 1 rep of 40; deer reps reach a global Nmax of 575). Plausibility of the truth tail is a
   design question.
+
+## 2026-12-07 — Truth tail vs fitted abundance (Roland: keep the generator; flag only if simulated p99 > 5x fitted)
+- Simulated (R/truth_tail_l48.R -> design/truth_tail_l48_v4.csv): true lambda at camera site-years, 40 truths x 5
+  scenarios per species (Stage 2 seeds, inputs_v4, v4 moments). Fitted (prototype_spatial_trend refit_v3/
+  fitted_lambda_pct.R, job 2368350 -> design/fitted/): posterior-mean lambda per camera site-year from the v3 pilot
+  version c fits (12 x 150k, every 100th draw), lambda = exp(camera cloglog linear predictor incl. MWMT/MCMT fields).
+
+| species | quantity | p50 | p99 | p99.9 | max |
+|---|---|---|---|---|---|
+| coyote | simulated (median over 200 truths) | 0.74 | 12.6 | 30.4 | 51.6 |
+| coyote | fitted v3 pilot c (14,200 site-years) | 0.70 | 18.9 | 69.8 | 75.2 |
+| deer | simulated | 1.13 | 21.5 | 53.5 | 77.4 |
+| deer | fitted v3 pilot c (12,152 site-years) | 3.30 | 16.9 | 5,264 | 5,313 |
+
+- Simulated p99 / fitted p99 = 0.66 (coyote), 1.27 (deer): under 5x, NO FLAG. Individual truths above 5x the fitted
+  p99: 3 of 200 coyote, 7 of 200 deer (these are the high-Nmax reps).
+- Side note: the fitted deer tail is itself extreme (p99.9 5,264, i.e. a handful of sites with implausible fitted
+  intensity, mean 22.3 vs median 3.3), so the fitted max is not a sensible ceiling for the truth.
