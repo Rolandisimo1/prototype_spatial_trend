@@ -795,3 +795,16 @@ refit_v3/check_r3_summary_pull/). year_beta %/yr [95%]:
   -> /share/rwkays/rwkays/refit_v3/deer_tail/: per-site posterior lambda, sites > 100 with coordinates, year,
   covariates (SD units), posterior-mean term contributions to eta, largest term (cell intercept measured from its
   mean over cells). Same script on v4 deer c when it finishes (RUN_ROOT=refit_v4/HPC_v4).
+
+## 2026-12-08 — Roland's rulings: woodchuck / rock squirrel collinearity; window comparison widened
+- Collinearity: woodchuck (groundhog) and rock squirrel run as is (same ruling as chipmunk). In their FLEET fits report
+  the posterior correlation between the MWMT and MCMT effects and their R-hat and ESS. Rock squirrel: if |r| > 0.85 or
+  either term has R-hat > 1.05, STOP and report before reporting its trend.
+- Window comparison: add woodchuck and rock squirrel, camera-only, with and without the hibernation window, 12 x
+  150,000 + 10,000; run them BEFORE the chipmunk version c windowed run. Report year_beta with/without for each.
+- Done: unwindowed v4 bundles groundhog 2381314, rock squirrel 2381315 (camera cache forSPO_v4b, since forSPO_v4
+  already holds the HIB_REPORT reference caches and the script refuses to overwrite); camonly dirs + smokes:
+  HPC_v4 2381316 (after the bundles), HPC_v4h 2381317. C_ctr from C_win5_used.csv: groundhog 2.3791, rock squirrel
+  2.5812 (no v3 ridge value). submit_v4h_pilot.sh: modes camonly (chipmunk, CGS, groundhog, rock squirrel windowed),
+  nowin (groundhog, rock squirrel unwindowed, HPC_v4, record pilot_v4_extra_submitted.txt), c (chipmunk, after both).
+  Walltimes for the two new species from their smoke s/iter.
