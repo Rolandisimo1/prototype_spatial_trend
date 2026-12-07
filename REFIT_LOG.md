@@ -659,3 +659,18 @@ changes. Year scale centre 2023, SD 1.5811 in both streams.
   (prior pilot pattern), root /share/rwkays/rwkays/refit_v4/HPC_v4, jobs 2317400-2317519, record
   refit_v4/pilot_v4_submitted.txt. Walltime = s/iter x 160,000 x 1.4 + build (coyote c 6-12:00, deer c 5-06:00).
 - Item 3 check run: 38 of 40 chains done; deer c chains 3 and 4 still running (27 h).
+
+## 2026-12-07 — v4 pilot chains: chipmunk c OOM (my error), deer camonly c6 timeout; item 3 chains all done
+- Eastern chipmunk c, chains 1-10 (16G): OUT_OF_MEMORY after 1d15h-2d02h. Chain 1's log shows the progress bar
+  complete, so the kill came at the end-of-run step (sample assembly / save), not during sampling. No chain file was
+  written. The v3 pilot gave chipmunk c 24G and it peaked at 16.5 GB; I gave v4 (60% more camera sites) only 16G.
+  Resubmitted chains 1-10 at 32G, 2-18:00:00 (refit_v4/pilot_v4_resubmit_20261207.txt). Chains 11-12 are still running
+  at 16G (10 GB now) and will likely die the same way; resubmit them if so (not altered while running).
+- Deer camonly chain 6: TIMEOUT at 1-04:00 (others 20-23 h, so a slow node). Resubmitted at 1-16:00:00.
+- Peak memory of the v3 pilot c chains (12 x 150k): coyote 22.7 GB, deer (a) 20.2, chipmunk 16.5, moose 13.5.
+  v4 coyote c at 2 days: 17.8 GB of 32G; deer c 14.5 GB.
+- 83 of 120 v4 pilot chains complete (moose c + camonly, CGS c + camonly, coyote/chipmunk camonly, deer camonly
+  except c6).
+- Item 3 check run: all 40 chains done (deer c3/c4 finished at 28 h). Summary: refit_v3/check_r3_summary.R
+  (adapted from pilot_summary.R; adds feat_beta, year_beta draws, CGS posterior correlations log_pop-log_pop_sq and
+  MWMT_effect-CWD), array 2368261 -> /share/rwkays/rwkays/refit_v3/check_r3_summary/.

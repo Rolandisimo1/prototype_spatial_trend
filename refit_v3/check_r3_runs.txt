@@ -1,0 +1,6 @@
+coyote_v2u_v3_win5_c
+coyote_v2u_v3_win5_camonly
+white-tailed_deer_v2u_v3_win5_c
+white-tailed_deer_v2u_v3_win5_camonly
+california_ground_squirrel_v2u_v3_win5_c
+california_ground_squirrel_v2u_v3_win5_camonly
