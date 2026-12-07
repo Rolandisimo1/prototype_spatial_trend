@@ -6,6 +6,9 @@
 #     coordinates (5 dp) + year as before; NEVER reads combined_deployments_all.csv;
 #   * no bait guard: v4 removed baited deployments upstream (qc_filter_log.csv);
 #   * run dirs <sp>_v4_v3_win5_<version> under RUN_ROOT (default refit_v4/HPC_v4).
+#   * 2026-12-08: env BTAG (default v4) and MASK (default v4u) select the bundle bundles/<sp>_<BTAG>_v3_win5/
+#     input_data_<sp>_<MASK>.RDS and name the run dirs <sp>_<BTAG>_v3_win5_<version>; hibernation-windowed bundles use
+#     BTAG=v4h MASK=v4h (Roland 2026-12-07). Defaults reproduce the original behaviour exactly.
 # ---- original header ----
 # build_v3_pilot_dirs.R -- REFIT v3 Step 7: one run dir per species x version
 # under /share/rwkays/rwkays/refit_v3/HPC/ (refused if it exists), from the
@@ -91,8 +94,9 @@ rebuild_cells_by_year <- function(eff) {
   list(n = lengths(idx), m = m)
 }
 
+BTAG <- Sys.getenv("BTAG", "v4"); MASK <- Sys.getenv("MASK", "v4u")
 for (sp in commandArgs(TRUE)) {
-  src <- file.path(R4, "bundles", paste0(sp, "_v4_v3_win5"), paste0("input_data_", sp, "_v4u.RDS"))
+  src <- file.path(R4, "bundles", paste0(sp, "_", BTAG, "_v3_win5"), paste0("input_data_", sp, "_", MASK, ".RDS"))
   if (!file.exists(src)) stop("no v3 bundle for ", sp, ": ", src)
   if (file.exists(file.path(dirname(src), "BUNDLE_REVIEW_REQUIRED"))) stop(sp, ": bundle carries BUNDLE_REVIEW_REQUIRED")
   b0 <- readRDS(src)
@@ -118,7 +122,7 @@ for (sp in commandArgs(TRUE)) {
   }
   for (v in strsplit(Sys.getenv("VERSIONS", "a b c camonly"), " ")[[1]]) {   # VERSIONS env: subset, e.g. "c camonly" (CGS 2026-12-02)
     stopifnot(v %in% c("a", "b", "c", "camonly"))
-    tok <- paste0(sp, "_v4_v3_win5_", v); dst <- file.path(RUN_ROOT, tok)
+    tok <- paste0(sp, "_", BTAG, "_v3_win5_", v); dst <- file.path(RUN_ROOT, tok)
     if (file.exists(dst)) stop("refusing to reuse ", dst)
     b <- b0; cl <- b$constants_list
     if (v == "a") {
@@ -146,7 +150,7 @@ for (sp in commandArgs(TRUE)) {
     b$constants_list <- cl; b$inits_list <- il
     b$occ_cov_names <- colnames(cl$occ_covars)
     b$v3_version <- v; b$campaign_exclusion <- excl_note
-    b$pilot_note <- sprintf("v4 pilot (camera record v4) %s, version %s, built %s from %s; C_ctr %.10g (%s)", sp, v, format(Sys.time()), src, C, crun)
+    b$pilot_note <- sprintf("v4 pilot (camera record v4, bundle tag %s) %s, version %s, built %s from %s; C_ctr %.10g (%s)", BTAG, sp, v, format(Sys.time()), src, C, crun)
     assert_shared_scales(b)
     stopifnot(length(cl$occ_beta_sd) == cl$numOccCovars, length(il$occ_beta) == cl$numOccCovars,
               identical(colnames(cl$occ_covars), dimnames(cl$xdat_inat)[[2]]))

@@ -736,3 +736,62 @@ changes. Year scale centre 2023, SD 1.5811 in both streams.
   and CGS chains kept as the "no hibernation window" comparison.
 - Pending (Roland): deer abundance tail -- sites with fitted lambda > 100 in v3 deer pilot c (location, state, year,
   covariates in SD units, largest linear-predictor term); same on v4 deer c when it finishes.
+
+## 2026-12-08 — Hibernation-windowed bundles (v4h, 2021-2025): built; removal report
+- All five bundles built (bundles/<sp>_v4h_v3_win5); assert_shared_scales PASSED on each. Jobs 2368625/26/27/29 show
+  FAILED (exit 4) only because Step 4 returned STOP; black bear 2368628 PASSED. Step 4 (diagnostics_v4h_win5/):
+  - chipmunk: MWMT-MCMT camera |r| 0.828, VIF 10.80; iNat 0.865, VIF 10.01 (unwindowed v4 0.806 / 10.75) -- the
+    2026-11-26 ruling (chipmunk runs as is) applies.
+  - CGS: iNat MWMT-CWD 0.859 (unwindowed 0.859) -- the 2026-12-02 ruling (CGS runs as is) applies.
+  - groundhog: iNat MWMT-MCMT 0.819, VIF 8.09. rock squirrel: camera MWMT-MCMT 0.882, VIF 17.98 (largest seen);
+    iNat 0.879. No ruling yet for these two (fleet species; needed before their fleet fits, not for the pilots).
+- hib_report/ (in-range camera sites of the 2021-25 bundle; "camera-days" = days in full 10-day windows):
+  | species | deployments removed | camera-days removed | detection-days removed | detecting deployments removed |
+  |---|---|---|---|---|
+  | eastern chipmunk | 1,512 of 12,145 | 50,920 of 434,010 (11.7%) | 28 of 9,010 | 12 of 1,310 |
+  | woodchuck | 1,714 of 12,262 | 98,250 of 425,540 (23.1%) | 48 of 994 | 14 of 369 |
+  | black bear | 3,297 of 26,322 | 169,940 of 1,038,940 (16.4%) | 281 of 13,886 | 76 of 4,301 |
+  | CGS | 197 of 12,592 | 17,510 of 513,080 (3.4%) | 36 of 5,000 | 9 of 754 |
+  | rock squirrel | 323 of 3,993 | 13,180 of 140,000 (9.4%) | 15 of 664 | 5 of 197 |
+  Share of inner camera-days inside the window, 2021 / 2022 / 2023 / 2024 / 2025:
+  chipmunk 0.115 / 0.083 / 0.126 / 0.125 / 0.117; woodchuck 0.175 / 0.144 / 0.236 / 0.238 / 0.233;
+  black bear 0.181 / 0.157 / 0.147 / 0.149 / 0.157; CGS 0.030 / 0.023 / 0.020 / 0.043 / 0.042;
+  rock squirrel 0.192 / 0.114 / 0.072 / 0.076 / 0.059. (2016-20 shares in hib_report/<sp>_win5_by_year.csv.)
+- build_v4_pilot_dirs.R + build_v4_dirs_sbatch.sh: env BTAG / MASK (defaults v4 / v4u = unchanged). Windowed run
+  root HPC_v4h, smokes smoke_v4h: chipmunk c + camonly (2380562, built; C_ctr 3.0550 as unwindowed; feature levels
+  2,188 / 6,697 / 1,748), CGS camonly (2380566). submit_v4h_pilot.sh (camonly | c) submits 12 x 150k + 10k after
+  smokes: camera-only first, then chipmunk c at 32G.
+
+## 2026-12-08 — v4 pilot summaries (7 finished runs) and item 3 check run, against the v3 pilot
+refit_v4/report_pilot_v4_vs_v3.R -> refit_v4/pilot_v4_vs_v3_table.csv (pulled rds: refit_v4/pilot_summary_v4_pull/,
+refit_v3/check_r3_summary_pull/). year_beta %/yr [95%]:
+| species, version | v3 pilot (HPC_r2) | item 3 (HPC_r3, feature) | v4 (HPC_v4) |
+|---|---|---|---|
+| coyote c | +7.65 [+4.71, +10.64] | +7.84 [+4.86, +10.87] (4 x 40k) | running |
+| coyote camonly | +2.50 [-0.23, +5.43] | +2.29 [-0.41, +5.25] (4 ch) | +0.79 [-0.80, +2.56] |
+| deer c | -0.92 [-3.78, +1.75] | -1.01 [-3.92, +1.67] (4 x 40k) | running |
+| deer camonly | -1.70 [-5.07, +1.40] | -1.48 [-4.86, +1.61] (4 ch) | -1.73 [-4.41, +0.76] (11 ch) |
+| chipmunk camonly | +0.52 [-3.96, +5.36] | -- | -0.31 [-4.48, +3.87] |
+| moose c | -3.66 [-14.87, +7.85] | -- | +7.40 [-1.64, +18.11] |
+| moose camonly | -5.44 [-19.72, +7.67] | -- | +3.30 [-5.41, +13.84] |
+| CGS c | -- | -23.6 [-35.6, -0.8] NOT CONVERGED | -0.49 [-5.55, +4.06] |
+| CGS camonly | -- | +17.7 [-3.4, +45.4] | -0.59 [-6.37, +5.20] |
+- theta1 v4: moose c 0.80 [0.63, 0.99] (v3 0.50 [0.37, 0.65]); CGS c 1.50 [1.32, 1.70] (CI above 1 -> camera-only gate;
+  camera-only agrees: both span 0).
+- Item 3 CGS c: year_beta R-hat 1.22, ESS 40; chain 4 sits at -4.1 %/yr, the other 11 at -24.8 to -26.3 %/yr (the
+  bimodality seen in the fleet CGS fit). v4 CGS c converged (R-hat 1.000, ESS 27,067).
+- Item 3 feat_beta (cloglog detection, reference none), c / camonly: coyote trail_road +0.27 [0.22, 0.32] / +0.29,
+  unknown_other +0.07 [0.00, 0.14] / +0.08; deer trail_road +0.20 [0.16, 0.23] / +0.20, unknown -0.11 [-0.15, -0.07];
+  CGS trail_road -0.62 [-1.00, -0.24] / -0.52, unknown -0.63 [-1.10, -0.16] / -0.49.
+- Item 3 interval width vs v3 c: coyote 6.00 vs 5.93 %/yr (+1%), deer 5.58 vs 5.53 (+1%). Joint - camonly gap:
+  coyote +5.55 (v3 +5.15), deer +0.47 (v3 +0.78).
+- Item 3 CGS posterior correlations: log_pop-log_pop_sq -0.62 (c) / -0.71 (camonly); MWMT_effect-CWD per cell median
+  -0.12 (10-90% -0.18 to -0.09, max |r| 0.63), field mean vs CWD effect -0.19; MWMT-MCMT pooled within-cell -0.06.
+
+## 2026-12-08 — memory re-sample; deer abundance tail started
+- sstat: coyote c 17.8 GB, deer c 14.5, chipmunk c 10.0 -- unchanged since 12-07 07:05 (flat; projections ~25 / ~22 /
+  ~17 GB of 32G stand; no resubmit). Coyote c at bar 27/55 after 2d10h, deer c 31/55: both on pace for their walls.
+- Deer abundance tail: refit_v3/deer_tail_sites.R (+ deer_tail_sbatch.sh), job 2380734 on v3 deer pilot c (HPC_r2)
+  -> /share/rwkays/rwkays/refit_v3/deer_tail/: per-site posterior lambda, sites > 100 with coordinates, year,
+  covariates (SD units), posterior-mean term contributions to eta, largest term (cell intercept measured from its
+  mean over cells). Same script on v4 deer c when it finishes (RUN_ROOT=refit_v4/HPC_v4).
