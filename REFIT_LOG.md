@@ -713,3 +713,26 @@ changes. Year scale centre 2023, SD 1.5811 in both streams.
   the end step adds ~7.3 GB (chipmunk: 10.0 GB flat, > 16 at save; consistent). Projected peak at 150k + save:
   coyote c 17.8 + 7.3 = ~25 GB, deer c 14.5 + 7.3 = ~22 GB (both under the 28 GB line, 32G requested: NOT
   resubmitted); chipmunk c resubmits ~17 GB of 32G. Coyote/deer c unchanged since 07:05. Re-sample due ~11:15.
+
+## 2026-12-07 — Hibernation windows (Roland; source table raw_cam_data_v4/hibernation_monthly_detection_rates_v4.csv)
+- Windows (camera-days dropped by month x deployment latitude, bands [lo, hi) deg N; five species only; iNat unchanged):
+  eastern chipmunk Dec-Apr everywhere; woodchuck (groundhog) <44 Nov-Feb, >=44 Oct-Mar; black bear <32 Jan-Feb,
+  32-44 Dec-Mar, >=44 Nov-Mar; California ground squirrel 32-36 Nov-Dec, 36-40 none, 40-44 Nov-Feb, >=44 Oct-Mar
+  (<32 none: not specified); rock squirrel <32 Dec-Feb, 32-40 none, >=40 Nov-Apr.
+- refit_v4/build_umflist_v4_hib.R (fork of build_umflist_v4.R): drops the window days, re-forms the 10-day windows
+  from each deployment's remaining inner days (consecutive kept days, full windows only), drops deployments left with
+  no full window; yday scaling kept from umflist_v4. -> umflist_v4_hib.RDS, _2008_2025.RDS (uploaded),
+  _hib_deployments.csv (per-deployment counts). All v4 deployments (not yet range-restricted):
+  chipmunk 65,709 -> 52,205 deployments, window camera-days 2.23M -> 1.70M, detection-days 12,179 -> 12,019;
+  groundhog -> 54,801, 1.68M, 1,619 -> 1,539; black bear -> 55,685, 1.81M, 24,442 -> 23,773;
+  CGS -> 61,790, 1.99M, 5,978 -> 5,933; rock squirrel -> 61,753, 2.05M, 1,201 -> 1,170.
+- v4_bundle_sbatch.sh: env overrides UMF / BTAG / MASK / CAMDIR / YS / YE / WTAG (defaults = original build);
+  non-default tags write step 4 to diagnostics_<BTAG>_<WTAG>/ (first submission 2368610-14 cancelled while PENDING:
+  it would have overwritten diagnostics/collinearity_<sp>.csv; nothing ran). HIB_REPORT=1 runs refit_v4/hib_report.R
+  (in-range removal counts + per-year share in window, from the unwindowed cache).
+- Windowed bundles (2021-2025, tag v4h): chipmunk 2368625, CGS 2368626, groundhog 2368627, black bear 2368628,
+  rock squirrel 2368629 -> bundles/<sp>_v4h_v3_win5, forSPO_v4h, hib_report/.
+- Next: chipmunk + CGS camonly windowed (new root, 12 x 150k), then chipmunk c windowed (32G). Unwindowed v4 chipmunk
+  and CGS chains kept as the "no hibernation window" comparison.
+- Pending (Roland): deer abundance tail -- sites with fitted lambda > 100 in v3 deer pilot c (location, state, year,
+  covariates in SD units, largest linear-predictor term); same on v4 deer c when it finishes.
