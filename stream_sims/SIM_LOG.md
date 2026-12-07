@@ -599,3 +599,9 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
   p99: 3 of 200 coyote, 7 of 200 deer (these are the high-Nmax reps).
 - Side note: the fitted deer tail is itself extreme (p99.9 5,264, i.e. a handful of sites with implausible fitted
   intensity, mean 22.3 vs median 3.3), so the fitted max is not a sensible ceiling for the truth.
+
+## 2026-12-08 — Stage 2 p1r1_v4s coyote: task 72 OOM, rerun at 120G
+- 2368248: 99 of 100 tasks COMPLETED (495 of 500 reps). Task 72 (p3, reps 56-60) OUT_OF_MEMORY at 48G after 4 min,
+  on rep 56 before any rep was written (neighbouring tasks peaked 14-27 GB). Rerun as array task 72 at 120G, 8 h:
+  2380712 (same VTAG/dir; the driver skips written reps; recorded in submitted.txt).
+- Deer 2368249 and bobcat 2368250 still running/pending.
