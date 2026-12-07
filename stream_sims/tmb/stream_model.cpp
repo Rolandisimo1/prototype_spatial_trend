@@ -36,6 +36,7 @@ Type objective_function<Type>::operator() () {
   DATA_INTEGER(use_cam); DATA_INTEGER(use_inat); DATA_INTEGER(use_ac); DATA_INTEGER(use_hv); DATA_INTEGER(use_ed);
   // camera
   DATA_IVECTOR(cam_i); DATA_IVECTOR(cam_t); DATA_VECTOR(cam_K); DATA_VECTOR(cam_y); DATA_INTEGER(Nmax);
+  DATA_IVECTOR(cam_Nmax);   // 2026-12-07: per-site-year RN truncation; length 0 = use the global Nmax for every site-year
   // iNat (long format over cell-years with effort > 0)
   DATA_IVECTOR(in_i); DATA_IVECTOR(in_t); DATA_VECTOR(in_y); DATA_VECTOR(in_logE); DATA_VECTOR(logpop);
   // acoustic
@@ -79,7 +80,8 @@ Type objective_function<Type>::operator() () {
       Type lam = exp(loglam(cam_i(k), cam_t(k)));
       Type y = cam_y(k), K = cam_K(k);
       Type acc = (y > 0) ? Type(-INFINITY) : dpois(Type(0), lam, true);
-      for (int n = 1; n <= Nmax; n++) {
+      int nk = (cam_Nmax.size() > 0) ? cam_Nmax(k) : Nmax;
+      for (int n = 1; n <= nk; n++) {
         Type lq = Type(n) * l1mr;                 // log(1 - p_n)
         Type lp = logspace_sub(Type(0), lq);      // log p_n
         acc = logspace_add(acc, dpois(Type(n), lam, true) + y * lp + (K - y) * lq);

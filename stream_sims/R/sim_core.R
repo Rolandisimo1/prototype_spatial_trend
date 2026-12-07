@@ -106,7 +106,11 @@ make_truth <- function(inp, scen, mom, cam = inp$cam) {
   loglam <- cb$b0 + base + outer(theta, tau) + eps
   # RN truncation for the fit: covers the largest camera-site abundance with P(N > Nmax) < 1e-8
   Nmax <- as.integer(max(10, qpois(1 - 1e-8, max(exp(loglam[cbind(cam$i, cam$t)])))))
-  list(scen = scen, pct = pct, mu = mu, b0 = cb$b0, r = cb$r, attempts = attempt, Nmax = Nmax, eta_x = eta_x, s = s, theta = theta, eps = eps,
+  # per-site-year bound (2026-12-07, NMAX_MODE=site): same 1e-8 tail rule at TWICE each site-year's true abundance,
+  # so a fit that overshoots the truth twofold is still covered; never above the global Nmax. The global rule summed
+  # every site-year to the network maximum (coyote v4: up to 2,246 x 44,841 terms, > 1 TB of AD tape).
+  Nmax_site <- pmin(Nmax, as.integer(pmax(10, qpois(1 - 1e-8, 2 * exp(loglam[cbind(cam$i, cam$t)])))))
+  list(scen = scen, pct = pct, mu = mu, b0 = cb$b0, r = cb$r, attempts = attempt, Nmax = Nmax, Nmax_site = Nmax_site, eta_x = eta_x, s = s, theta = theta, eps = eps,
        tau = tau, loglam = loglam)
 }
 
@@ -142,10 +146,13 @@ fit_stream_model <- function(inp, obs, n_draw = 1000, Nmax = NULL, silent = TRUE
   A0 <- as(sparseMatrix(i = 1, j = 1, x = 0, dims = c(1, I)), "TsparseMatrix")
   cam <- obs$cam; ina <- obs$inat
   if (is.null(Nmax)) stop("Nmax (RN truncation) must be given")
+  # Nmax: one integer (global bound, the original rule) or one per camera row (per-site-year bound)
+  cam_Nmax <- integer(0)
+  if (length(Nmax) > 1) { stopifnot(!is.null(cam), length(Nmax) == nrow(cam), all(Nmax >= 1)); cam_Nmax <- as.integer(Nmax); Nmax <- max(cam_Nmax) }
   dat <- list(I = I, T = T, tau_t = tau, X = X, Q = nicar_Q(inp$adj),
               use_cam = as.integer(!is.null(cam)), use_inat = as.integer(!is.null(ina)), use_ac = 0L, use_hv = 0L, use_ed = 0L,
               cam_i = if (is.null(cam)) e0 else cam$i - 1L, cam_t = if (is.null(cam)) e0 else cam$t - 1L,
-              cam_K = if (is.null(cam)) n0 else as.numeric(cam$K), cam_y = if (is.null(cam)) n0 else as.numeric(cam$y), Nmax = as.integer(Nmax),
+              cam_K = if (is.null(cam)) n0 else as.numeric(cam$K), cam_y = if (is.null(cam)) n0 else as.numeric(cam$y), Nmax = as.integer(Nmax), cam_Nmax = cam_Nmax,
               in_i = if (is.null(ina)) e0 else ina$i - 1L, in_t = if (is.null(ina)) e0 else ina$t - 1L,
               in_y = if (is.null(ina)) n0 else as.numeric(ina$y), in_logE = if (is.null(ina)) n0 else ina$logE,
               logpop = inp$cells$z_log_pop,

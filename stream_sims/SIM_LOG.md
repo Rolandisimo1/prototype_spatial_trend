@@ -557,3 +557,27 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
   is the 28 188-GB nodes.
 - Bobcat v4 submitted now that the pilot work is queued: job 2317549, 60 GB, 08:00:00, 1-100%20, VTAG p1r1_v4,
   IN_DIR inputs_v4, MOM_FILE design/cam_moments_l48_v4.csv.
+
+## 2026-12-07 — Stage 2 v4: memory traced to the RN truncation; per-site bound; rerun as p1r1_v4s
+- The 120 GB resume (2317542-43) and bobcat at 60 GB (2317549) still failed: coyote 48 FAILED + 29 OOM, deer 53 + 34,
+  bobcat 40 OOM. FAILED = exit 134 (abort on a failed allocation, e.g. 75 GB used of 120); the log filter hid the
+  message (now also keeps terminate/bad_alloc/Killed/abort). Reps on disk: coyote 228, deer 203, bobcat 392 of 500.
+- Cause: the camera Royle-Nichols likelihood sums N = 0..Nmax at EVERY camera site-year, and Nmax is one number per rep
+  = the 1e-8 Poisson tail of the LARGEST true abundance at any camera site-year. Memory scales with site-years x Nmax.
+  Regenerating the truth (same seeds, no fitting) for coyote m3 reps 1-30: every rep with Nmax <= 136 finished; reps at
+  159, 183, 206, 213, 218, 353 and 2,246 failed (and took the rest of their task with them). Over 40 reps Nmax had
+  median 94 (coyote), 142 (deer), 44 (bobcat); max 2,246, 575, 122. Coyote rep 16: true abundance at camera
+  site-years median 1.7, 99.9th percentile 225, max 1,991.
+- Fix (code, behind NMAX_MODE=site; default global keeps old runs reproducible): each camera site-year gets its own
+  bound, the same 1e-8 tail rule applied at TWICE its true abundance (covers a fit that overshoots the truth 2x),
+  never above the global Nmax. tmb/stream_model.cpp DATA_IVECTOR(cam_Nmax) (length 0 = global); R/sim_core.R
+  make_truth() returns Nmax_site (no RNG use, so truths are unchanged); fit_stream_model() takes a scalar or a
+  per-row Nmax; t02 records nmax_mode, Nmax, Nmax_site_sum. Terms summed fall 7.7x (coyote), 9.1x (deer), 4.1x (bobcat).
+- Check (local, fisher v4, m3 rep 3, SIGP=1 REML=1): global vs per-site fits agree to 3e-8 in every fixed parameter;
+  per-site 6 s vs 14 s.
+- Rerun ALL reps per-site in new dirs (no reuse; the global-mode reps stay as they are and become a large-sample
+  equivalence check on the overlapping seeds): compile 2368247; coyote 2368248, deer 2368249, bobcat 2368250;
+  48G, 08:00:00, 1-100%20, VTAG p1r1_v4s, NMAX_MODE=site, inputs_v4, cam_moments_l48_v4.csv.
+- For Roland (not acted on): the simulated truth has a heavy upper tail at camera sites (coyote up to ~2,000 animals
+  in one camera's area in 1 rep of 40; deer up to ~575/ 2 = ~290 at the 1e-8 bound). Plausibility of the truth tail is a
+  design question.
