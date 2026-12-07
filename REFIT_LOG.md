@@ -808,3 +808,30 @@ refit_v3/check_r3_summary_pull/). year_beta %/yr [95%]:
   2.5812 (no v3 ridge value). submit_v4h_pilot.sh: modes camonly (chipmunk, CGS, groundhog, rock squirrel windowed),
   nowin (groundhog, rock squirrel unwindowed, HPC_v4, record pilot_v4_extra_submitted.txt), c (chipmunk, after both).
   Walltimes for the two new species from their smoke s/iter.
+
+## 2026-12-08 — Roland: hibernators windowed ONLY (supersedes the same-day woodchuck / rock squirrel addition)
+- "Hibernators run with the hibernation window only. No new unwindowed runs for any species. The only with/without
+  comparisons are the existing unwindowed chipmunk and CGS runs against their windowed reruns." Collinearity ruling
+  (woodchuck / rock squirrel run as is; MWMT-MCMT posterior r, R-hat, ESS reported in their fleet fits; rock squirrel
+  stop if |r| > 0.85 or R-hat > 1.05) stands.
+- Cancelled while PENDING (nothing ran): unwindowed bundles 2381314-15, HPC_v4 dirs 2381316. Already finished, kept,
+  no chains to be submitted: HPC_v4h groundhog / rock squirrel camonly dirs + smokes (2381317, 2381425-26).
+- submit_v4h_pilot.sh back to chipmunk + CGS. Smokes passed (300 iterations, 0 non-finite, feat_beta + year_beta
+  present). Submitted 2382829-2382864 (pilot_v4h_submitted.txt): chipmunk camonly 12 x 16G 0-18:00, CGS camonly
+  12 x 16G 0-17:00, then chipmunk c 12 x 32G 2-18:00.
+
+## 2026-12-08 — Deer abundance tail, v3 deer pilot c (2380734, 2382880)
+- 42 of 12,152 camera site-years have posterior-mean lambda > 100, ALL in grid cell 907: Big Pine Key area, lower
+  Florida Keys (24.70 N, 81.38 W; Key deer range), 2023 (11), 2024 (10), 2025 (21). lambda posterior mean ~5,300,
+  median ~4,080, 95% 1,050-16,900; the next-largest site-years are far below 100.
+- Covariates (SD units, identical across the 42): MCMT +2.79 (warmest winter of any camera site; next highest
+  2.70), MWMT +1.41, wetland +5.73, pa_strict +4.43, log_dist_water -2.33, rugged -2.06, log_pop +0.16.
+- Linear predictor 8.3 = cell intercept +4.78 (+4.92 above the mean intercept over cells, the LARGEST term)
+  + MCMT x MCMT_effect[907] +3.48; every occ_beta term is within +/-0.3.
+- Data: 41 of 42 site-years detect deer; 194 of 207 ten-day windows (0.94; national 0.67). The cell's three CAR
+  neighbours (900, 906, 908) hold no cameras.
+- Cause: with near-universal detection, occupancy psi = 1 - exp(-lambda) is ~1 for any lambda above ~5, so the data
+  put no upper bound on lambda there. The cell intercept and the cell's MCMT slope drift upward, limited only by the
+  CAR prior with no camera-informed neighbours, and the MCMT term is multiplied by the most extreme MCMT value in
+  the data. The tail is an unidentified direction of the posterior, not an abundance estimate. Model unchanged.
+- To do: same script on v4 deer c when it finishes (RUN_ROOT=refit_v4/HPC_v4).
