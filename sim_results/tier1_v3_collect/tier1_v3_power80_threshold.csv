@@ -1,0 +1,16 @@
+"block","det_site_years_quantile","det_site_years","power80_pct_per_yr","extrapolated","n_reps"
+"RW","10%",403,9.3,FALSE,1800
+"RW","25%",545,7,FALSE,1800
+"RW","50%",656,6,FALSE,1800
+"RW","75%",893,4.6,FALSE,1800
+"RW","90%",1088,4,FALSE,1800
+"SMALL","10%",14,405.6,TRUE,540
+"SMALL","25%",30,26.9,TRUE,540
+"SMALL","50%",74,10.6,TRUE,540
+"SMALL","75%",187,7,FALSE,540
+"SMALL","90%",479,5.5,FALSE,540
+"VOL","10%",79,15.7,TRUE,1440
+"VOL","25%",146,11.8,FALSE,1440
+"VOL","50%",412,7.5,FALSE,1440
+"VOL","75%",1088,5,FALSE,1440
+"VOL","90%",2325,3.7,FALSE,1440

@@ -848,3 +848,19 @@ refit_v3/check_r3_summary_pull/). year_beta %/yr [95%]:
   | RW | -0.15 / -0.05 / -0.02 / 0 | 600 each | 0.965 / 0.688 / 0.277 / 0.025 (FPR) | 0.885 / 0.938 / 0.955 / 0.975 | +0.52 / +0.34 / +0.17 / -0.10 | 6.4 / 6.3 / 5.9 / 5.6 | 0.42-0.48 |
   | SMALL | -0.10 / -0.05 / 0 | 270 each | 0.633 / 0.304 / 0.030 | 0.952 / 0.967 / 0.970 | -0.36 / +0.20 / +0.03 | 14.6 / 13.3 / 11.9 | 0.05-0.09 |
   | VOL | -0.15 / -0.05 / -0.02 / 0 | 480 each | 0.925 / 0.512 / 0.142 / 0.021 | 0.887 / 0.940 / 0.954 / 0.979 | +1.14 / +0.96 / +1.10 / +1.58 | 10.4 / 9.5 / 8.5 / 8.0 | 0.75-0.83 |
+
+## 2026-12-08 — Tier 1 v3 follow-up (Roland; collected rows only): 02k_tier1_followup.R
+- CORRECTION to the 12-08 table above: the "effect" levels are already %/yr (true year_beta = -15, -5, -2, 0 %/yr in
+  RW and VOL; -10, -5, 0 in SMALL), not model-scale values. Detection below = interval excludes 0 AND correct sign.
+- 80%-power threshold (|true trend| %/yr; logistic fit on log|trend| x log detecting camera site-years), at the
+  block's 10 / 25 / 50 / 75 / 90% detecting site-years: RW (403 / 545 / 656 / 893 / 1,088) 9.3 / 7.0 / 6.0 / 4.6 / 4.0;
+  VOL (79 / 146 / 412 / 1,088 / 2,325) 15.7 (extrap.) / 11.8 / 7.5 / 5.0 / 3.7; SMALL (14 / 30 / 74 / 187 / 479)
+  extrapolated below 187 site-years (10.6 at 74), 7.0 / 5.5 at 187 / 479.
+- VOL bias: ESS >= 100 +0.28 %/yr (385 reps), ESS < 100 +1.43 (1,535). The excess sits in the three cells with 1,000
+  camera sites and >= 5,000 iNat records (5, 20, 100 records per site): bias +2.5, +6.1, +7.4 %/yr (null +2.1, +5.1,
+  +17.1), 359 of 360 replicates ESS < 100, median ESS 19, coverage 0.88. The other 13 cells: bias +0.24 overall,
+  +0.23 for their 1,176 ESS < 100 replicates and +0.29 for 384 ESS >= 100, coverage 0.95. So the bias is not a
+  property of ESS < 100 as such; it is confined to small camera networks with heavy iNat volume, where every replicate
+  also mixes badly. Spearman(records per site, bias) over all VOL replicates 0.03 (the effect is in those cells only).
+- Bug in my first run: tier1_v3_vol_bias_by_records_per_site.csv read the summarised bias in its split columns;
+  renamed to ..._BUGGY_20261208.csv (not deleted); corrected table ..._v2.csv.
