@@ -605,3 +605,7 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
   on rep 56 before any rep was written (neighbouring tasks peaked 14-27 GB). Rerun as array task 72 at 120G, 8 h:
   2380712 (same VTAG/dir; the driver skips written reps; recorded in submitted.txt).
 - Deer 2368249 and bobcat 2368250 still running/pending.
+
+## 2026-12-08 — Stage 2 priority lowered (Roland: pilot chains, then the v4 camonly fleet, then Stage 2)
+- scontrol nice=500 on pending arrays 2368249 (deer), 2368250 (bobcat), 2380712 (coyote task 72 rerun). Running tasks
+  continue; nothing cancelled.
