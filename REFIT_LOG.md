@@ -864,3 +864,22 @@ refit_v3/check_r3_summary_pull/). year_beta %/yr [95%]:
   also mixes badly. Spearman(records per site, bias) over all VOL replicates 0.03 (the effect is in those cells only).
 - Bug in my first run: tier1_v3_vol_bias_by_records_per_site.csv read the summarised bias in its split columns;
   renamed to ..._BUGGY_20261208.csv (not deleted); corrected table ..._v2.csv.
+
+## 2026-12-08 — Scrub of per-site files from refit-covariates-v3 history (Roland; NOT pushed)
+- Removed from every commit in origin/main..refit-covariates-v3 (git filter-branch --index-filter git rm --cached):
+  refit_v4/umflist_v4_hib_hib_deployments.csv (added in 28dd3f2) and
+  refit_v3/deer_tail_pull/white-tailed_deer_v2u_v3_win5_c_sites_gt100.csv (added in 8cc4c63). Both kept on disk,
+  untracked (checksums unchanged). Old tip kept as local branch backup/refit-covariates-v3-pre-scrub-20261208
+  (contains both files: never push it). New tip of the rewritten history: ad53a4b; tree differs from the old tip only
+  by the two files.
+- FOUND: origin already holds refit-covariates-v3 at 28dd3f2 (pushed 2026-12-07 20:45), so both files are public
+  on GitHub now. Replacing it needs a force push (Roland), and GitHub keeps the old commits reachable by SHA until
+  purged.
+- .gitignore: refit_v4/*deployments*.csv, refit_v3/deer_tail_pull/, plus general per-site / per-deployment patterns
+  (*deployments*.csv, *_sites_*.csv, *site_years*.csv, *_coords*.csv, *coordinates*.csv, *_private/, ...).
+- Scan of every data file added or modified in origin/main..refit-covariates-v3 and origin/main..stream-sims (header
+  of each committed version; binary data files: none): no other file with latitude, longitude, deployment id or site
+  coordinates. Near miss: refit_v3/repeat_sites_out{4,5}/array_name_map.csv (28dd3f2): WI project ids + subproject
+  names, no coordinates. Already on origin/main (not touched): table_zero_night_deployments.csv (deployment_id,
+  project_id, latitude, longitude), table_deployment_change.csv and *_psi_snapshots*.csv (site_id, lon, lat),
+  table_array_change.csv (project_id, lon, lat).
