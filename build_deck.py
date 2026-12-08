@@ -90,12 +90,32 @@ def _sil(sl, key, x, y, size=Inches(1.1)):
 
 
 def _points(sl, x, y, w, items, size=19, gap=0.52, dark=False):
+    """A block of lines as ONE text frame, one paragraph per line.
+
+    This used to add a separate textbox per line, which rendered the same but
+    made the deck painful to edit by hand: moving or retyping a bullet meant
+    selecting one floating box out of a dozen stacked on the slide. One frame
+    with real paragraphs behaves like normal body text in PowerPoint.
+
+    `gap` is still the line pitch in inches, now applied as paragraph spacing
+    rather than as an absolute offset per box.
+    """
     ink = ASH if dark else SOIL
     sec = DUST if dark else WET
+    tf = sl.shapes.add_textbox(x, y, w, Inches(gap * max(len(items), 1))).text_frame
+    tf.word_wrap = True
+    # Space between paragraphs is the pitch minus the line's own height.
+    extra = max(gap * 72.0 - size * 1.2, 0.0)
     for i, it in enumerate(items):
         bold = it.startswith("**")
-        _txt(sl, x, y + Inches(gap * i), w, Inches(gap), it.replace("**", ""),
-             size=size, bold=bold, color=ink if bold else sec)
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.space_after = Pt(extra)
+        r = p.add_run()
+        r.text = it.replace("**", "")
+        r.font.size = Pt(size)
+        r.font.bold = bold
+        r.font.color.rgb = ink if bold else sec
+        r.font.name = "Helvetica Neue"
 
 
 def _table(sl, rows, header, top=1.95, size=16):
@@ -407,9 +427,14 @@ def build(out="DECK_meeting_20261124.pptx"):
     sl = _slide(prs, "Three checks, not one")
     _pic(sl, f("fig_stream_agreement_criteria.png"), Inches(0.35), Inches(1.15),
          Inches(12.6), Inches(5.6))
+    # Counts read from the criteria table, not typed: this line was written at
+    # 15 species and had to be corrected by hand every time one landed.
+    crit = rd("table_stream_agreement_criteria.csv")
     _txt(sl, Inches(0.7), Inches(6.75), Inches(12.0), Inches(0.7),
-         "Five species pass all three. Thirteen pass the camera-only verdict check, "
-         "and thirteen pass the containment check.", size=19, bold=True, color=SOIL)
+         f"{int((crit.criteria_passed == '3 of 3').sum())} species pass all three. "
+         f"{int(crit.c2_pass.sum())} pass the camera-only verdict check, and "
+         f"{int(crit.c3_joint_inside_camonly_ci.sum())} pass the containment check.",
+         size=19, bold=True, color=SOIL)
 
     sl = _slide(prs, "Check 3, walked through: coyote")
     _points(sl, Inches(0.7), Inches(1.85), Inches(12.0), [
