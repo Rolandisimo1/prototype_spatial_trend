@@ -835,3 +835,16 @@ refit_v3/check_r3_summary_pull/). year_beta %/yr [95%]:
   CAR prior with no camera-informed neighbours, and the MCMT term is multiplied by the most extreme MCMT value in
   the data. The tail is an unidentified direction of the posterior, not an abundance estimate. Model unchanged.
 - To do: same script on v4 deer c when it finishes (RUN_ROOT=refit_v4/HPC_v4).
+
+## 2026-12-08 — Tier 1 v3 reruns collected (refills 2368288 RW900, 2368289 VOL row 1072 both COMPLETED)
+- Pulled the 143 refill rows (RW 142, VOL 1) into sim_results/tier1_out_v3_{RW,VOL}: RW 2,400, VOL 1,920, SMALL 810
+  rows; 5,130 OK, 0 errored.
+- 02k_collect_tier1.R run from the new folder sim_results/tier1_v3_collect/ (args ../tier1_out_v3_RW ../tier1_out_v3_VOL
+  ../tier1_out_v3_SMALL) -> tier1_rows.csv, tier1_summary.csv. (I ran it twice in that folder minutes apart on the same
+  inputs; the second run rewrote the two files with identical content.)
+- year_beta, all replicates, pooled over design cells (effect = true year_beta on the model scale):
+  | block | effect | reps | detection rate | coverage | bias %/yr | median CI width %/yr | share ESS < 100 |
+  |---|---|---|---|---|---|---|---|
+  | RW | -0.15 / -0.05 / -0.02 / 0 | 600 each | 0.965 / 0.688 / 0.277 / 0.025 (FPR) | 0.885 / 0.938 / 0.955 / 0.975 | +0.52 / +0.34 / +0.17 / -0.10 | 6.4 / 6.3 / 5.9 / 5.6 | 0.42-0.48 |
+  | SMALL | -0.10 / -0.05 / 0 | 270 each | 0.633 / 0.304 / 0.030 | 0.952 / 0.967 / 0.970 | -0.36 / +0.20 / +0.03 | 14.6 / 13.3 / 11.9 | 0.05-0.09 |
+  | VOL | -0.15 / -0.05 / -0.02 / 0 | 480 each | 0.925 / 0.512 / 0.142 / 0.021 | 0.887 / 0.940 / 0.954 / 0.979 | +1.14 / +0.96 / +1.10 / +1.58 | 10.4 / 9.5 / 8.5 / 8.0 | 0.75-0.83 |
