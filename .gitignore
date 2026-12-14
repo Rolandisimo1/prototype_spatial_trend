@@ -52,3 +52,21 @@ build_cags/
 build_reg/
 build_w5/
 build_spec/
+
+# Per-site / per-deployment outputs (2026-12-08, Roland). This repo is PUBLIC: never commit any table with camera
+# coordinates, deployment or project ids, or per-site rows. Keep them on disk / Hazel only.
+refit_v4/*deployments*.csv
+refit_v3/deer_tail_pull/
+# General rule: name such outputs with one of these markers (or write them under a *_private/ folder) so they are
+# ignored wherever they are written.
+*deployments*.csv
+*_deployment_*.csv
+*_sites_*.csv
+*_all_sites*.csv
+*site_years*.csv
+*_siteyears*.csv
+*_coords*.csv
+*coordinates*.csv
+*_per_site_rows*.csv
+*_private/
+private/

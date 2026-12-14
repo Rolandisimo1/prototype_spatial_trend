@@ -1,0 +1,5 @@
+set,sites,deployments,detecting_deployments,years_per_site_median,trend_pct_yr,fixed_site_check,est,se,site_sd,note,compare
+A identical coordinates,1404,4352,1789,2,"+2.56 [-1.91, +7.24]","+2.68 [-3.15, +8.85]",0.0252965535166749,0.0227522739191481,1.03396873552142,"","camera-only v3 c-covariates +2.50 [-0.23, +5.43]; joint version c +7.65 [+4.71, +10.64]"
+B array (project + subproject),3,91,62,2,"+33.20 [-2.90, +82.73]","+14.53 [-43.86, +133.67]",0.2866923277438,0.161310270843133,2.7161448751011e-05,"","camera-only v3 c-covariates +2.50 [-0.23, +5.43]; joint version c +7.65 [+4.71, +10.64]"
+"B2 array, year suffix stripped from subproject name",3,91,62,2,"+33.20 [-2.90, +82.73]","+14.53 [-43.86, +133.67]",0.2866923277438,0.161310270843136,2.71614487509942e-05,"","camera-only v3 c-covariates +2.50 [-0.23, +5.43]; joint version c +7.65 [+4.71, +10.64]"
+"B3 array, normalised subproject name matched across projects",189,9729,3955,3,"-0.72 [-3.53, +2.18]","-0.58 [-3.48, +2.41]",-0.00719979814440027,0.0146697934579528,0.903027368687415,"","camera-only v3 c-covariates +2.50 [-0.23, +5.43]; joint version c +7.65 [+4.71, +10.64]"

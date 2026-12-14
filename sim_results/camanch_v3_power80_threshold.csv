@@ -1,0 +1,17 @@
+"grid","det_site_years","power80_pct_per_yr","extrapolated","n_regions"
+"pre-fix",5,206.14,TRUE,1527
+"pre-fix",10,110.98,TRUE,1527
+"pre-fix",25,56.78,FALSE,1527
+"pre-fix",50,37.25,FALSE,1527
+"pre-fix",100,25.86,FALSE,1527
+"pre-fix",250,17.12,TRUE,1527
+"pre-fix",500,13.07,TRUE,1527
+"pre-fix",1000,10.28,TRUE,1527
+"v3",5,831.65,TRUE,1517
+"v3",10,238.67,TRUE,1517
+"v3",25,80.48,TRUE,1517
+"v3",50,45.16,FALSE,1517
+"v3",100,28.9,FALSE,1517
+"v3",250,18.34,TRUE,1517
+"v3",500,13.97,TRUE,1517
+"v3",1000,11.12,TRUE,1517

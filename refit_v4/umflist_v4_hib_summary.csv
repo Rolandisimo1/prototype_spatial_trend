@@ -1,0 +1,6 @@
+species,wi_name,deployments_before,deployments_after,days_before,days_after,det_days_before,det_days_after,det_windows_before,det_windows_after,detecting_deps_before,detecting_deps_after,J
+eastern_chipmunk,Tamias striatus,65709,52205,2234140,1698300,12179,12019,3930,3850,1893,1844,10
+groundhog,Marmota monax,65709,54801,2234140,1675650,1619,1539,908,860,655,624,10
+american_black_bear,Ursus americanus,65709,55685,2234140,1812740,24442,23773,13275,12894,7486,7325,10
+california_ground_squirrel,Otospermophilus beecheyi,65709,61790,2234140,1993690,5978,5933,2032,2005,946,936,10
+rock_squirrel,Otospermophilus variegatus,65709,61753,2234140,2050680,1201,1170,556,543,328,318,10

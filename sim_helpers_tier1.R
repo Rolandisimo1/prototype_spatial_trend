@@ -114,11 +114,18 @@ camera_window_years <- function(frac, inat_years = 2008:2025) {
 #' @param design_seed RNG seed for the design (site and cell50 draws, year
 #'   assignment), shared by every replicate of a design cell; data are
 #'   simulated afterwards under a per-row seed.
+#' @param shared_year_scale REFIT v3 Step 0 (2026-11-26): TRUE (default) gives
+#'   year_occ and year_vals ONE centre and SD, those of the iNat calendar years,
+#'   so s_occ == s_vals and the true sink under stream agreement is 0. FALSE
+#'   reproduces the pre-fix design (year_occ z-scored over camera site-years,
+#'   year_vals from the real bundle) used by every run before 2026-11-26.
+#' @param inat_years Calendar years of the iNat record (the year_vals layers).
 #' @return List(constants, inat_effort_base, y_ncol, range_keep, site_keep,
 #'   cell50_keep, site_cal_year, s_occ, s_vals, diag).
 build_tier1_constants <- function(inputs, range_cells, window_frac, n_site,
                                   seed_cell, max_subcell_per_cell = 15,
-                                  design_seed = 20261017L) {
+                                  design_seed = 20261017L, shared_year_scale = TRUE,
+                                  inat_years = 2008:2025) {
   cl <- inputs$constants_list
   set.seed(design_seed)
   ord <- bfs_order(car_neighbors(cl$adj, cl$num), seed_cell)
@@ -157,13 +164,23 @@ build_tier1_constants <- function(inputs, range_cells, window_frac, n_site,
   # ---- camera window: balanced calendar years, z-scored as in prep --------
   win <- camera_window_years(window_frac)
   site_cal_year <- sample(rep(win, length.out = n_site))
-  year_occ <- as.numeric(scale(site_cal_year))
-  s_occ  <- 1 / stats::sd(site_cal_year)
-  s_vals <- stats::median(diff(sort(unique(cl$year_vals))))
+  if (shared_year_scale) {
+    stopifnot(length(inat_years) == cl$nyear, all(site_cal_year %in% inat_years))
+    yr_m <- mean(inat_years); yr_s <- stats::sd(inat_years)
+    year_occ  <- (site_cal_year - yr_m) / yr_s
+    year_vals <- (inat_years - yr_m) / yr_s
+    s_occ <- s_vals <- 1 / yr_s
+  } else {
+    year_occ <- as.numeric(scale(site_cal_year))
+    year_vals <- cl$year_vals
+    s_occ  <- 1 / stats::sd(site_cal_year)
+    s_vals <- stats::median(diff(sort(unique(cl$year_vals))))
+    yr_m <- yr_s <- NA_real_
+  }
 
   constants <- list(
     has_SVC = cl$has_SVC, hasSVC = cl$hasSVC, prior_type = cl$prior_type,
-    nyear = cl$nyear, year_vals = cl$year_vals,
+    nyear = cl$nyear, year_vals = year_vals,
     nsite = length(site_keep), J = cl$J[site_keep],
     numOccCovars = cl$numOccCovars,
     occ_covars = cl$occ_covars[site_keep, , drop = FALSE],
@@ -191,6 +208,7 @@ build_tier1_constants <- function(inputs, range_cells, window_frac, n_site,
        y_ncol = ncol(inputs$real_y_template),
        range_keep = range_keep, site_keep = site_keep, cell50_keep = cell50_keep,
        site_cal_year = site_cal_year, s_occ = s_occ, s_vals = s_vals,
+       shared_year_scale = shared_year_scale, year_scale = c(center = yr_m, scale = yr_s),
        diag = data.frame(
          d_range_cells = range_cells,
          d_inat_cells = length(unique(constants$inat_cell100)), d_cam_cells = length(unique(constants$cell)),
@@ -259,4 +277,23 @@ tier1_trend_truth <- function(truth, r, s_occ, s_vals) {
   truth$year_beta <- log(1 + r) / s_occ
   truth$year_var  <- log(1 + r) / s_vals - truth$year_beta
   truth
+}
+
+
+#' @name sim_assert_shared_scales
+#' @description REFIT v3 Part A: assert_shared_scales() on a simulated bundle.
+#'   Year: the design's shared calendar-year constants (des$year_scale) for both
+#'   streams. Covariates: the v3 constants recorded in prepped_sim_inputs_v3.RDS
+#'   (inputs$v3$scales), which built both occ_covars and xdat_inat. Stops if the
+#'   inputs are not v3 or the design used the legacy year scale.
+#' @param constants Final constants list of one replicate.
+#' @param des Design (build_tier1_constants(), after any window cut).
+#' @param inputs Simulation inputs.
+sim_assert_shared_scales <- function(constants, des, inputs) {
+  if (is.null(inputs$v3$scales)) stop("simulation inputs carry no v3 scale record (not prepped_sim_inputs_v3.RDS)")
+  if (!isTRUE(des$shared_year_scale)) stop("design used the legacy year scale")
+  ys <- unname(des$year_scale)
+  b <- list(constants_list = constants,
+            scales = c(list(year = list(cam = ys, inat = ys, derived = FALSE)), inputs$v3$scales))
+  assert_shared_scales(b)
 }

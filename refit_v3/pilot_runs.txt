@@ -1,0 +1,16 @@
+white-tailed_deer_v2u_v3_win5_a
+white-tailed_deer_v2u_v3_win5_b
+white-tailed_deer_v2u_v3_win5_c
+white-tailed_deer_v2u_v3_win5_camonly
+coyote_v2u_v3_win5_a
+coyote_v2u_v3_win5_b
+coyote_v2u_v3_win5_c
+coyote_v2u_v3_win5_camonly
+moose_v2u_v3_win5_a
+moose_v2u_v3_win5_b
+moose_v2u_v3_win5_c
+moose_v2u_v3_win5_camonly
+eastern_chipmunk_v2u_v3_win5_a
+eastern_chipmunk_v2u_v3_win5_b
+eastern_chipmunk_v2u_v3_win5_c
+eastern_chipmunk_v2u_v3_win5_camonly

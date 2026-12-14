@@ -1,0 +1,7 @@
+moose_v4_v3_win5_c
+moose_v4_v3_win5_camonly
+california_ground_squirrel_v4_v3_win5_c
+california_ground_squirrel_v4_v3_win5_camonly
+coyote_v4_v3_win5_camonly
+eastern_chipmunk_v4_v3_win5_camonly
+white-tailed_deer_v4_v3_win5_camonly
