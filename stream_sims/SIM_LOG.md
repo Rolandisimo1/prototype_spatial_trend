@@ -609,3 +609,8 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
 ## 2026-12-08 — Stage 2 priority lowered (Roland: pilot chains, then the v4 camonly fleet, then Stage 2)
 - scontrol nice=500 on pending arrays 2368249 (deer), 2368250 (bobcat), 2380712 (coyote task 72 rerun). Running tasks
   continue; nothing cancelled.
+
+## 2026-12-18 — Stage 2 v4 (p1r1_v4s) complete, collection submitted
+- All 1,500 fits on disk (coyote, deer, bobcat; 100 per scenario x 5). Not collected before today: job 2912072
+  (hpc/collect_v4s_sbatch.sh) -> stream_sims/results_v4s/ (coverage tables + calibration factors).
+- The iNat reporting exponent has NOT been re-estimated on the v4 footprint (latest: inat_report_exponent_l48_v2.csv, 12-02, old footprint).
