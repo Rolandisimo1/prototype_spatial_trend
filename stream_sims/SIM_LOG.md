@@ -614,3 +614,18 @@ sensor window +-1 day (events_all.parquet; picks' synonyms merged). 2016-2025.
 - All 1,500 fits on disk (coyote, deer, bobcat; 100 per scenario x 5). Not collected before today: job 2912072
   (hpc/collect_v4s_sbatch.sh) -> stream_sims/results_v4s/ (coverage tables + calibration factors).
 - The iNat reporting exponent has NOT been re-estimated on the v4 footprint (latest: inat_report_exponent_l48_v2.csv, 12-02, old footprint).
+
+## 2026-12-18 — iNat reporting exponent re-estimated on v4; the 12-02 values are INVALID
+- BUG in R/inat_report_exponent.R (12-02): detections keyed on project + deployment_id, camera table on project + SITE NAME; 6% of sites
+  could match. Coyote 2.0% of site-years detecting against 42% (cam_moments_l48.csv); all five species affected. Do not use
+  inat_report_exponent_l48.csv or _v2.csv. Stage 2 is not affected: it uses design/inat_bpop_l48.csv.
+- R/inat_report_exponent_v4.R: v4 footprint, detections via the deployment table; detecting share within 0.01 of the v4 m1 (asserted).
+  Deer's camera GLM diverged from the glm default start; intercept-only start added (coyote control: d1 same to 4 decimals).
+- design/inat_report_exponent_l48_v4.csv; d1 (SE) / d2 (SE); median simulated top-10-cell share [range over 20 truths], real share:
+  coyote +0.416 (0.033) / -0.105 (0.014); 0.25 [0.16, 0.44], 0.26
+  white-tailed deer +0.509 (0.033) / -0.087 (0.013); 0.20 [0.14, 0.49], 0.18
+  eastern gray squirrel -0.218 (0.044) / -0.088 (0.020); 0.32 [0.21, 0.49], 0.28
+  bobcat +0.124 (0.050) / -0.044 (0.024); 0.23 [0.13, 0.57], 0.26
+  fisher +0.429 (0.364) / -0.145 (0.144); 0.38 [0.29, 0.50], 0.47
+  All five medians inside 18-47% -> accepted. Fisher's exponent is not distinguishable from 0. SEs treat the two GLMs as independent.
+- The old NOTE for Stage 3 still holds: the simulated truth's abundance uses the bobcat v3 camera GLM for every species.
