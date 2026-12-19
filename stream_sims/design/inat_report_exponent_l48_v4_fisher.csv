@@ -1,0 +1,2 @@
+species,cam_site_years,cam_detecting,cam_b_logpop,cam_se_logpop,cam_b_logpop_sq,cam_se_logpop_sq,inat_cell_years,inat_records,inat_b_logpop,inat_se_logpop,inat_b_logpop_sq,inat_se_logpop_sq,report_d1_logpop,report_d2_logpop_sq,top10_real,top10_sim_median,top10_sim_lo,top10_sim_hi,top10_in_18_47
+fisher,7383,602,1.12740240236757,0.198285385384694,-0.328161225943465,0.0890335631613974,4038,1469,1.55646683943891,0.304752198212428,-0.473381020946946,0.113563135786598,0.429064437071342,-0.145219795003481,0.471749489448605,0.380295133944675,0.291495198902606,0.5003367003367,TRUE
